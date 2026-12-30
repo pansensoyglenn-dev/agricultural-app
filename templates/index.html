@@ -6,8 +6,8 @@
 <title>Ani Market — Buy direct from local farmers</title>
 <meta name="description" content="Ani Market connects consumers directly with local farmers. Fresh produce, fair prices, no middlemen.">
 <meta name="theme-color" content="#1a4d2e">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
 <style>
   :root {
     --green-900: #0f2e1c;
@@ -808,7 +808,7 @@ fill($("choice"), "Choose a product", []);
 $("choice").append(new Option("Other (type it)", "other"));
 $("choice").onchange = other;
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}");
 load();
 </script>
 </body>
