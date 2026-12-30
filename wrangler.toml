@@ -1,3 +1,8 @@
 name = "agricultural-app"
 main = "worker.js"
 compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ani-market-db"
+database_id = "c1299407-bd1c-454a-8ecb-01b41c0cab0d"
