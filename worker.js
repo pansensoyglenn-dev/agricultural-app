@@ -209,7 +209,10 @@ export default {
       if (pathname === "/api/admin") {
         return await handleAdmin(request, env);
       }
-      return json({ error: "Not found" }, 404);
+      if (pathname.startsWith("/api/")) {
+        return json({ error: "Not found" }, 404);
+      }
+      return await env.ASSETS.fetch(request);
     } catch (err) {
       console.error("Worker error:", err);
       return json({ error: "Internal server error" }, 500);
