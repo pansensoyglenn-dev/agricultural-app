@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ani Market — Admin</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; background: #f7f4ec; color: #1a241c; }
+  .row { display: flex; gap: .5rem; margin-bottom: 1rem; }
+  input, button { font: inherit; padding: .6rem .85rem; border-radius: 8px; }
+  input { flex: 1; border: 1.5px solid #c5d0c7; }
+  button { border: 1.5px solid #1f5c36; background: #1f5c36; color: #fff; font-weight: 600; cursor: pointer; }
+  button.sec { background: #fff; color: #1f5c36; }
+  button.del { border-color: #9e2a2b; background: #9e2a2b; }
+  .card { background: #fff; border: 1px solid #e5ebe6; border-radius: 12px; padding: 1rem; margin-bottom: .75rem; }
+  .badge { display: inline-block; font-size: .8rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; }
+  .pending { background: #fff3cd; color: #7a5200; }
+  .live { background: #e8f3ec; color: #1a4d2e; }
+  .actions { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+  <h1>Ani Market Moderation</h1>
+  <div class="row">
+    <input id="key" type="password" placeholder="Admin key (ADMIN_KEY)">
+    <button id="loadBtn">Load listings</button>
+  </div>
+  <p id="status"></p>
+  <div id="list"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let adminKey = sessionStorage.getItem("ani_admin_key") || "";
+$("key").value = adminKey;
+
+async function callAdmin(payload = {}) {
+  adminKey = $("key").value.trim();
+  sessionStorage.setItem("ani_admin_key", adminKey);
+  const res = await fetch("/api/admin", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + adminKey
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+function render(rows) {
+  $("status").textContent = `${rows.length} total listing(s)`;
+  $("list").innerHTML = rows.map(r => `
+    <div class="card">
+      <span class="badge ${r.approved ? "live" : "pending"}">${r.approved ? "Approved" : "Pending"}</span>
+      <strong>#${r.id} — ${escapeHtml(r.product)}</strong> (${escapeHtml(r.price)} · ${escapeHtml(r.quantity)})
+      <div>Farmer: ${escapeHtml(r.farmer)} · ${escapeHtml(r.address)}</div>
+      <div>Phone: ${escapeHtml(r.phone)}${r.email ? " · " + escapeHtml(r.email) : ""}</div>
+      ${r.details ? `<div>${escapeHtml(r.details)}</div>` : ""}
+      <div class="actions">
+        ${!r.approved ? `<button onclick="act('approve', ${r.id})">Approve</button>` : `<button class="sec" onclick="act('hide', ${r.id})">Hide</button>`}
+        <button class="del" onclick="act('delete', ${r.id})">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+async function act(action, id) {
+  try {
+    render(await callAdmin({ action, id }));
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+}
+
+$("loadBtn").onclick = () => act(undefined, undefined);
+if (adminKey) act(undefined, undefined);
+</script>
+</body>
+</html>
