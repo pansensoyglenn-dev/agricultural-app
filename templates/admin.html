@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ani Market Admin</title>
+<style>
+  :root {
+    --green-900: #0f2e1c;
+    --green-800: #1a4d2e;
+    --green-700: #1f5c36;
+    --green-100: #e8f3ec;
+    --cream: #f7f4ec;
+    --ink: #1a241c;
+    --muted: #5a6b5e;
+    --amber: #b86e00;
+    --border: #d7e0d8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font: 15px/1.5 system-ui, -apple-system, sans-serif;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 3rem;
+    background: var(--cream);
+    color: var(--ink);
+  }
+  h1 { color: var(--green-900); margin: 0 0 .25rem; }
+  .sub { color: var(--muted); margin: 0 0 1rem; font-size: .92rem; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-top: .85rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,.04);
+  }
+  label { display: block; font-weight: 600; margin-bottom: .25rem; }
+  input {
+    font: inherit;
+    padding: .6rem .8rem;
+    border-radius: 8px;
+    border: 1.5px solid #b8c7ba;
+    width: 100%;
+    margin-bottom: .75rem;
+  }
+  button {
+    font: inherit;
+    padding: .55rem .85rem;
+    border-radius: 8px;
+    border: 1.5px solid var(--green-700);
+    background: var(--green-700);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0 .35rem .35rem 0;
+  }
+  button.secondary { background: #fff; color: var(--green-700); }
+  button.active-tab { background: var(--green-900); border-color: var(--green-900); }
+  .tabs { display: flex; gap: .4rem; margin-top: .75rem; flex-wrap: wrap; }
+  .badge {
+    display: inline-block;
+    font-size: .78rem;
+    font-weight: 700;
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    background: var(--green-100);
+    color: var(--green-800);
+    margin-right: .4rem;
+  }
+  .badge.pending { background: #fef3c7; color: #92400e; }
+  .meta { color: var(--muted); font-size: .9rem; margin-top: .3rem; }
+  .total { color: var(--amber); font-weight: 700; }
+  code {
+    background: #f1f5f2;
+    padding: .1rem .35rem;
+    border-radius: 5px;
+    font-size: .85rem;
+  }
+  #status { font-weight: 600; margin: .5rem 0 0; }
+</style>
+</head>
+<body>
+  <h1>Ani Market Admin</h1>
+  <p class="sub">Review farmer listings, manage consumer orders, and verify ₱1,000 lifetime farmer &amp; buyer registrations.</p>
+
+  <div class="card">
+    <label for="key">Admin Key</label>
+    <input id="key" type="password" placeholder="Paste ADMIN_KEY">
+    <button id="loadBtn" type="button">Load Data</button>
+
+    <div class="tabs" id="tabs" hidden>
+      <button type="button" id="tabListings" class="active-tab">Listings (0)</button>
+      <button type="button" id="tabOrders" class="secondary">Orders (0)</button>
+      <button type="button" id="tabMembers" class="secondary">Members (0)</button>
+    </div>
+    <p id="status" role="status"></p>
+  </div>
+
+  <div id="panelListings"></div>
+  <div id="panelOrders" hidden></div>
+  <div id="panelMembers" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let savedKey = "";
+let activeTab = "listings";
+let state = { listings: [], orders: [], members: [] };
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function peso(n) {
+  const num = Number(n) || 0;
+  return "₱" + num.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+async function callAdmin(body = {}) {
+  const res = await fetch("/api/admin", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + savedKey
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.status);
+  if (Array.isArray(data)) {
+    return { listings: data, orders: state.orders, members: state.members };
+  }
+  return {
+    listings: Array.isArray(data.listings) ? data.listings : [],
+    orders: Array.isArray(data.orders) ? data.orders : [],
+    members: Array.isArray(data.members) ? data.members : []
+  };
+}
+
+function renderAll() {
+  const pendingMembers = state.members.filter(m => m.status !== "active").length;
+
+  $("tabs").hidden = false;
+  $("tabListings").textContent = `Listings (${state.listings.length})`;
+  $("tabOrders").textContent = `Orders (${state.orders.length})`;
+  $("tabMembers").textContent = pendingMembers
+    ? `Members (${state.members.length} · ${pendingMembers} pending)`
+    : `Members (${state.members.length})`;
+
+  $("tabListings").className = activeTab === "listings" ? "active-tab" : "secondary";
+  $("tabOrders").className = activeTab === "orders" ? "active-tab" : "secondary";
+  $("tabMembers").className = activeTab === "members" ? "active-tab" : "secondary";
+
+  $("panelListings").hidden = activeTab !== "listings";
+  $("panelOrders").hidden = activeTab !== "orders";
+  $("panelMembers").hidden = activeTab !== "members";
+
+  $("panelListings").innerHTML = state.listings.map(r => `
+    <div class="card">
+      <span class="badge ${r.approved ? "" : "pending"}">${r.approved ? "Approved" : "Pending"}</span>
+      <strong>#${esc(r.id)} — ${esc(r.product)}</strong>
+      <div class="meta"><span class="total">${esc(r.price || "")}</span> · ${esc(r.quantity || "")} · ${esc(r.farmer || "")}</div>
+      <div class="meta">${esc(r.address || "")} · ${esc(r.phone || "")}</div>
+      <div style="margin-top:.65rem">
+        <button type="button" onclick="listingAct('approve', ${Number(r.id)})">Approve</button>
+        <button type="button" class="secondary" onclick="listingAct('hide', ${Number(r.id)})">Hide</button>
+        <button type="button" class="secondary" onclick="listingAct('delete', ${Number(r.id)})">Delete</button>
+      </div>
+    </div>
+  `).join("") || `<div class="card">No listings found.</div>`;
+
+  $("panelOrders").innerHTML = state.orders.map(o => {
+    const courier = o.courier_type === "Other" && o.courier_other
+      ? `Other (${o.courier_other})`
+      : (o.courier_type || "—");
+    const payMethod = (o.payment_method || "cod").toUpperCase();
+    const payStatus = o.payment_status || "unpaid";
+    return `
+      <div class="card">
+        <span class="badge ${o.status === "pending" ? "pending" : ""}">${esc(o.status || "pending")}</span>
+        <span class="badge ${payStatus === "paid" ? "" : "pending"}">Payment: ${esc(payStatus)}</span>
+        <strong>Order #${esc(o.id)} — ${esc(o.product)}</strong>
+        <div class="meta">Qty: ${esc(o.quantity)} · <span class="total">${esc(peso(o.total_cost))}</span> · Courier: <strong>${esc(courier)}</strong></div>
+        <div class="meta">Method: <strong>${esc(payMethod)}</strong>${o.payment_ref ? ` · Ref: <code>${esc(o.payment_ref)}</code>` : ""}</div>
+        <div class="meta">Buyer: ${esc(o.buyer_name)} (${esc(o.phone)})</div>
+        <div class="meta">Address: ${esc(o.address)}${o.landmark ? " · Landmark: " + esc(o.landmark) : ""}</div>
+        <div class="meta">${esc(o.created_at || "")}</div>
+        <div style="margin-top:.65rem">
+          <button type="button" onclick="orderAct('confirm', ${Number(o.id)})">Confirm</button>
+          <button type="button" class="secondary" onclick="orderAct('mark_paid', ${Number(o.id)})">Mark Paid</button>
+          <button type="button" class="secondary" onclick="orderAct('complete', ${Number(o.id)})">Complete</button>
+          <button type="button" class="secondary" onclick="orderAct('delete', ${Number(o.id)})">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("") || `<div class="card">No orders yet.</div>`;
+
+  $("panelMembers").innerHTML = state.members.map(m => {
+    const isActive = m.status === "active";
+    const roleLabel = m.role === "farmer" ? "Farmer" : "Buyer";
+    return `
+      <div class="card">
+        <span class="badge ${isActive ? "" : "pending"}">${esc(m.status || "pending")}</span>
+        <span class="badge">${esc(roleLabel)}</span>
+        <strong>#${esc(m.id)} — ${esc(m.full_name)}</strong>
+        <div class="meta">Phone: <strong>${esc(m.phone)}</strong> · Address: ${esc(m.address || "")}</div>
+        <div class="meta">
+          Fee: <span class="total">${esc(peso(m.fee_paid ?? 1000))}</span> (Lifetime)
+          · Via <strong>${esc((m.payment_method || "").toUpperCase())}</strong>
+          · Ref: <code>${esc(m.payment_ref || "—")}</code>
+        </div>
+        <div class="meta">${esc(m.created_at || "")}</div>
+        <div style="margin-top:.65rem">
+          ${!isActive
+            ? `<button type="button" onclick="memberAct('activate', ${Number(m.id)})">Activate</button>`
+            : `<button type="button" class="secondary" onclick="memberAct('suspend', ${Number(m.id)})">Suspend</button>`}
+          <button type="button" class="secondary" onclick="memberAct('delete', ${Number(m.id)})">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("") || `<div class="card">No member registrations yet.</div>`;
+}
+
+window.listingAct = async (action, id) => {
+  $("status").textContent = "Updating listing…";
+  try {
+    state = await callAdmin({ action, id });
+    renderAll();
+    $("status").textContent = "Listing updated.";
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+};
+
+window.orderAct = async (order_action, order_id) => {
+  $("status").textContent = "Updating order…";
+  try {
+    state = await callAdmin({ order_action, order_id });
+    renderAll();
+    $("status").textContent = "Order updated.";
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+};
+
+window.memberAct = async (member_action, member_id) => {
+  $("status").textContent = "Updating member…";
+  try {
+    state = await callAdmin({ member_action, member_id });
+    renderAll();
+    $("status").textContent = "Member updated.";
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+};
+
+$("tabListings").onclick = () => { activeTab = "listings"; renderAll(); };
+$("tabOrders").onclick = () => { activeTab = "orders"; renderAll(); };
+$("tabMembers").onclick = () => { activeTab = "members"; renderAll(); };
+
+$("loadBtn").onclick = async () => {
+  savedKey = $("key").value.trim();
+  if (!savedKey) { $("status").textContent = "Enter ADMIN_KEY first."; return; }
+  $("status").textContent = "Loading…";
+  try {
+    state = await callAdmin();
+    renderAll();
+    $("status").textContent = "Loaded.";
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
