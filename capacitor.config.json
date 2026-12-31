@@ -1,0 +1,8 @@
+{
+  "appId": "com.animarket.app",
+  "appName": "Ani Market",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
