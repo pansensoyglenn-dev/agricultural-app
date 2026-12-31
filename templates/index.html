@@ -6,8 +6,8 @@
 <title>Ani Market — Buy direct from local farmers</title>
 <meta name="description" content="Ani Market connects consumers directly with local farmers. Fresh produce, fair prices, no middlemen.">
 <meta name="theme-color" content="#1a4d2e">
-<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
     --green-900: #0f2e1c;
@@ -448,12 +448,15 @@
       <label for="ship">Delivery method *</label>
       <select id="ship" required>
         <option value="">Choose one</option>
-        <option>I will pick it up</option>
-        <option>J&amp;T Express</option>
-        <option>LBC</option>
-        <option>Lalamove</option>
-        <option>Local driver</option>
+        <option value="J&T Express">J&amp;T Express</option>
+        <option value="Lalamove">Lalamove</option>
+        <option value="Other">Other (specify courier)</option>
+        <option value="I will pick them up">I will pick them up</option>
       </select>
+      <div id="shipOtherBox" hidden>
+        <label for="shipOther">Specify courier *</label>
+        <input id="shipOther" maxlength="60" placeholder="e.g. LBC, Maxim, local driver">
+      </div>
       <p style="font-size:.85rem;color:var(--muted);margin:.4rem 0 0">Note: Fresh produce, fish and live animals may not be accepted by all couriers. Confirm first.</p>
 
       <label for="buyer">Your name *</label>
@@ -474,6 +477,7 @@
     <div id="ready" hidden>
       <p style="margin-bottom:.6rem;font-weight:600">Send this message to the farmer:</p>
       <textarea id="msg" rows="9" aria-label="Message to the farmer" style="font-size:.92rem"></textarea>
+      <p id="orderSaveNote" style="font-size:.85rem;color:var(--green-800);margin-top:.45rem"></p>
       <div class="actions" id="sendRow" style="margin-top:.85rem"></div>
     </div>
   </div>
@@ -490,6 +494,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const API = "/api/listings";
+const ORDERS_API = "/api/orders";
 let items = [];
 
 const PRODUCTS = {
@@ -613,6 +618,13 @@ function updateTotal() {
   }
 }
 
+function toggleShipOther() {
+  const isOther = $("ship").value === "Other";
+  $("shipOtherBox").hidden = !isOther;
+  $("shipOther").required = isOther;
+  if (!isOther) $("shipOther").value = "";
+}
+
 function openOrder(item) {
   current = item;
   currentPrice = parsePrice(item.price);
@@ -622,6 +634,8 @@ function openOrder(item) {
   $("buyer").value = profile.name || "";
   $("buyerPhone").value = profile.phone || "";
   $("dest").value = [profile.address, profile.mark].filter(Boolean).join(", ");
+  toggleShipOther();
+  $("orderSaveNote").textContent = "";
   $("orderForm").hidden = false;
   $("ready").hidden = true;
   $("oTitle").textContent = "Order " + item.product;
@@ -651,19 +665,37 @@ function sendLinks() {
 }
 
 $("qty").oninput = updateTotal;
+$("ship").onchange = () => {
+  $("dest").setCustomValidity("");
+  toggleShipOther();
+};
 
-$("orderForm").onsubmit = ev => {
+$("orderForm").onsubmit = async ev => {
   ev.preventDefault();
   const how = $("ship").value;
-  const pickup = how === "I will pick it up";
+  const courierOther = how === "Other" ? $("shipOther").value.trim() : "";
+  const pickup = how === "I will pick them up";
   const dest = $("dest").value.trim();
+
   $("dest").setCustomValidity(!pickup && !dest ? "Please add your delivery address." : "");
   if (!$("dest").reportValidity()) return;
 
+  if (how === "Other" && !courierOther) {
+    $("shipOther").setCustomValidity("Please specify your preferred courier.");
+    $("shipOther").reportValidity();
+    return;
+  }
+  $("shipOther").setCustomValidity("");
+
   const qty = parseFloat($("qty").value);
   const unit = $("unit").value.trim();
+  const totalCost = currentPrice.amount !== null && Number.isFinite(qty) && qty > 0
+    ? +(currentPrice.amount * qty).toFixed(2)
+    : 0;
+  const courierLabel = how === "Other" ? courierOther : how;
+
   const totalLine = currentPrice.amount !== null && Number.isFinite(qty) && qty > 0
-    ? "Estimated total: " + formatPeso(currentPrice.amount * qty) + (pickup ? "" : " (+ shipping fee if any)")
+    ? "Estimated total: " + formatPeso(totalCost) + (pickup ? "" : " (+ shipping fee if any)")
     : "Total amount: Please confirm the final total";
 
   $("msg").value = [
@@ -673,8 +705,8 @@ $("orderForm").onsubmit = ev => {
     "Quantity: " + qty + " " + unit,
     totalLine,
     pickup
-      ? "I will pick it up. When and where can I get it?"
-      : "Can you ship it by " + how + "? Please reply YES or NO with the final price and shipping fee.",
+      ? "I will pick them up. When and where can I get them?"
+      : "Can you ship it by " + courierLabel + "? Please reply YES or NO with the final price and shipping fee.",
     pickup ? "" : "Deliver to: " + dest,
     !pickup && profile.map ? "Map: " + profile.map : "",
     "",
@@ -684,10 +716,36 @@ $("orderForm").onsubmit = ev => {
   $("orderForm").hidden = true;
   $("ready").hidden = false;
   sendLinks();
+
+  // Save order record to Cloudflare D1
+  try {
+    const res = await fetch(ORDERS_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        buyer_name: $("buyer").value.trim(),
+        phone: $("buyerPhone").value.trim(),
+        address: pickup ? "Self pick-up" : dest,
+        landmark: profile.mark || "",
+        product: current.product,
+        quantity: qty,
+        unit_price: currentPrice.amount ?? 0,
+        total_cost: totalCost,
+        courier_type: how,
+        courier_other: courierOther
+      })
+    });
+    if (res.ok) {
+      $("orderSaveNote").textContent = "Order draft saved. Send the message above to confirm with the farmer.";
+    }
+  } catch (e) {
+    // Non-blocking: consumer can still send SMS/email directly
+  }
 };
 
 $("msg").oninput = sendLinks;
-$("dest").oninput = $("ship").onchange = () => $("dest").setCustomValidity("");
+$("dest").oninput = () => $("dest").setCustomValidity("");
+$("shipOther").oninput = () => $("shipOther").setCustomValidity("");
 $("close").onclick = () => $("order").close();
 
 let profile = {};
@@ -808,7 +866,7 @@ fill($("choice"), "Choose a product", []);
 $("choice").append(new Option("Other (type it)", "other"));
 $("choice").onchange = other;
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 load();
 </script>
 </body>
