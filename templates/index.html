@@ -352,12 +352,9 @@
 
   <section id="find" role="tabpanel">
     <details id="buyerReg" style="border:1.5px solid var(--green-600);background:var(--green-100);">
-      <summary>🪪 New buyer? Register once — ₱1,000 lifetime access</summary>
+      <summary>🪪 New buyer? Register free</summary>
       <p style="font-size:.9rem;color:var(--green-900);margin-bottom:.65rem;">
-        One-time perpetual registration fee: <strong>₱1,000</strong> (0% order commission).
-        Pay via <strong>GCash: 09757841228</strong> (Glenn Pansensoy) or
-        <strong>PayPal:</strong> <a href="https://paypal.me/GlennPansensoy" target="_blank" rel="noopener">paypal.me/GlennPansensoy</a>,
-        then enter your reference number below.
+        Registration is free. We review each new account before you can order.
       </p>
       <form id="buyerRegForm">
         <label for="bRegName">Full name *</label>
@@ -369,16 +366,7 @@
         <label for="bRegAddress">Address *</label>
         <input id="bRegAddress" required minlength="5" maxlength="160" placeholder="Purok, barangay, town, province">
 
-        <label for="bRegMethod">Payment method *</label>
-        <select id="bRegMethod" required>
-          <option value="gcash">GCash (09757841228)</option>
-          <option value="paypal">PayPal (paypal.me/GlennPansensoy)</option>
-        </select>
-
-        <label for="bRegRef">Payment Reference / Transaction No. *</label>
-        <input id="bRegRef" required minlength="4" maxlength="80" placeholder="Enter GCash or PayPal reference number">
-
-        <button class="primary" id="bRegSend" type="submit" style="width:100%;margin-top:1rem;padding:.8rem">Submit ₱1,000 Buyer Registration</button>
+        <button class="primary" id="bRegSend" type="submit" style="width:100%;margin-top:1rem;padding:.8rem">Register free as a buyer</button>
         <p id="bRegStatus" role="status" style="margin-top:.65rem;font-weight:600;font-size:.9rem;"></p>
       </form>
     </details>
@@ -436,12 +424,9 @@
 
   <section id="sell" hidden role="tabpanel">
     <details id="farmerReg" style="border:1.5px solid var(--green-600);background:var(--green-100);">
-      <summary>🪪 New farmer? Register once — ₱1,000 lifetime access</summary>
+      <summary>🪪 New farmer? Register free</summary>
       <p style="font-size:.9rem;color:var(--green-900);margin-bottom:.65rem;">
-        One-time perpetual registration fee: <strong>₱1,000</strong> (0% commission on all future sales).
-        Pay via <strong>GCash: 09757841228</strong> (Glenn Pansensoy) or
-        <strong>PayPal:</strong> <a href="https://paypal.me/GlennPansensoy" target="_blank" rel="noopener">paypal.me/GlennPansensoy</a>,
-        then enter your reference number below.
+        Registration is free. We review each new account before you can list products.
       </p>
       <form id="regForm">
         <label for="regName">Farmer / farm full name *</label>
@@ -453,16 +438,7 @@
         <label for="regAddress">Farm address *</label>
         <input id="regAddress" required minlength="5" maxlength="160" placeholder="Barangay, town, province">
 
-        <label for="regMethod">Payment method *</label>
-        <select id="regMethod" required>
-          <option value="gcash">GCash (09757841228)</option>
-          <option value="paypal">PayPal (paypal.me/GlennPansensoy)</option>
-        </select>
-
-        <label for="regRef">Payment Reference / Transaction No. *</label>
-        <input id="regRef" required minlength="4" maxlength="80" placeholder="Enter GCash or PayPal reference number">
-
-        <button class="primary" id="regSend" type="submit" style="width:100%;margin-top:1rem;padding:.8rem">Submit ₱1,000 Farmer Registration</button>
+        <button class="primary" id="regSend" type="submit" style="width:100%;margin-top:1rem;padding:.8rem">Register free as a farmer</button>
         <p id="regStatus" role="status" style="margin-top:.65rem;font-weight:600;font-size:.9rem;"></p>
       </form>
     </details>
@@ -868,7 +844,7 @@ $("orderForm").onsubmit = async ev => {
     if (res.ok) {
       $("orderSaveNote").textContent = "Order draft saved. Send the message above to confirm with the farmer.";
     } else {
-      $("orderSaveNote").textContent = data.error || "Order was not saved. Complete the ₱1,000 buyer registration above.";
+      $("orderSaveNote").textContent = data.error || "Order was not saved. Register free as a buyer above.";
     }
   } catch (e) {
     $("orderSaveNote").textContent = "Could not save order draft to server; you can still copy or send the message.";
@@ -960,14 +936,12 @@ $("buyerRegForm").addEventListener("submit", ev => {
       role: "buyer",
       full_name: $("bRegName").value.trim(),
       phone: $("bRegPhone").value.trim(),
-      address: $("bRegAddress").value.trim(),
-      payment_method: $("bRegMethod").value,
-      payment_ref: $("bRegRef").value.trim()
+      address: $("bRegAddress").value.trim()
     },
     "bRegSend",
     "bRegStatus",
     "buyerRegForm",
-    "Buyer registration received! Once your ₱1,000 payment is verified, you can place orders."
+    "Buyer registration received! Once your account is approved, you can place orders."
   );
 });
 
@@ -978,14 +952,12 @@ $("regForm").addEventListener("submit", ev => {
       role: "farmer",
       full_name: $("regName").value.trim(),
       phone: $("regPhone").value.trim(),
-      address: $("regAddress").value.trim(),
-      payment_method: $("regMethod").value,
-      payment_ref: $("regRef").value.trim()
+      address: $("regAddress").value.trim()
     },
     "regSend",
     "regStatus",
     "regForm",
-    "Farmer registration received! Once your ₱1,000 payment is verified, you can list unlimited products."
+    "Farmer registration received! Once your account is approved, you can list your products."
   );
 });
 
