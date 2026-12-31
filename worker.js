@@ -142,7 +142,7 @@ async function requireActiveMember(env, phone, role) {
   if (!member) {
     return {
       ok: false,
-      error: `Only registered ${role}s can continue. Complete the one-time ₱1,000 lifetime registration first.`,
+      error: `Only registered ${role}s can continue. Please register for free first.`,
     };
   }
 
@@ -156,7 +156,7 @@ async function requireActiveMember(env, phone, role) {
   if (member.status !== "active") {
     return {
       ok: false,
-      error: `Your ${role} registration is still pending payment verification.`,
+      error: `Your ${role} registration is still waiting for approval.`,
     };
   }
 
@@ -286,19 +286,18 @@ async function handleMembers(request, env) {
   const fullName = typeof body?.full_name === "string" ? body.full_name.trim().slice(0, 80) : "";
   const phone = typeof body?.phone === "string" ? body.phone.trim().slice(0, 20) : "";
   const address = typeof body?.address === "string" ? body.address.trim().slice(0, 160) : "";
-  const paymentMethod = typeof body?.payment_method === "string" ? body.payment_method.trim().toLowerCase() : "";
-  const paymentRef = typeof body?.payment_ref === "string" ? body.payment_ref.trim().slice(0, 80) : "";
+  // Registration is free. These fill the existing database columns.
+  const paymentMethod = "gcash";
+  const paymentRef = "FREE";
 
   if (
     (role !== "farmer" && role !== "buyer") ||
     fullName.length < 2 ||
     !/^[0-9+() \-]{7,20}$/.test(phone) ||
-    address.length < 5 ||
-    (paymentMethod !== "gcash" && paymentMethod !== "paypal") ||
-    paymentRef.length < 4
+    address.length < 5
   ) {
     return json(
-      { error: "Please complete all registration fields and your payment reference number." },
+      { error: "Please complete all registration fields." },
       400
     );
   }
@@ -312,7 +311,7 @@ async function handleMembers(request, env) {
       {
         error: existing.status === "active"
           ? "This phone number is already an active registered member."
-          : "This phone number is already registered and pending payment verification.",
+          : "This phone number is already registered and waiting for approval.",
       },
       409
     );
@@ -321,7 +320,7 @@ async function handleMembers(request, env) {
   await env.DB.prepare(
     `INSERT INTO members
       (role, full_name, phone, address, payment_method, payment_ref, fee_paid, status)
-     VALUES (?, ?, ?, ?, ?, ?, 1000, 'pending')`
+     VALUES (?, ?, ?, ?, ?, ?, 0, 'pending')`
   )
     .bind(role, fullName, phone, address, paymentMethod, paymentRef)
     .run();

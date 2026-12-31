@@ -132,11 +132,11 @@ def member_error(conn, phone, role):
     ).fetchone()
     if not row:
         return (f"Only registered {role}s can continue. "
-                "Complete the one-time \u20b11,000 lifetime registration first.")
+                "Please register for free first.")
     if row["role"] != role:
         return f"This phone number is registered as a {row['role']}, not a {role}."
     if row["status"] != "active":
-        return f"Your {role} registration is still pending payment verification."
+        return f"Your {role} registration is still waiting for approval."
     return None
 
 
@@ -268,20 +268,19 @@ def api_members():
     name = text(body, "full_name")[:80]
     phone = text(body, "phone")[:20]
     address = text(body, "address")[:160]
-    method = text(body, "payment_method").lower()
-    ref = text(body, "payment_ref")[:80]
+    # Registration is free. These fill the existing database columns.
+    method, ref = "gcash", "FREE"
 
     if (role not in ("farmer", "buyer") or len(name) < 2
-            or not re.match(r"^[0-9+() \-]{7,20}$", phone) or len(address) < 5
-            or method not in ("gcash", "paypal") or len(ref) < 4):
+            or not re.match(r"^[0-9+() \-]{7,20}$", phone) or len(address) < 5):
         return json_no_store(
-            {"error": "Please complete all registration fields and your payment reference number."}, 400)
+            {"error": "Please complete all registration fields."}, 400)
 
     try:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO members (role, full_name, phone, address, payment_method, payment_ref) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO members (role, full_name, phone, address, payment_method, payment_ref, fee_paid) "
+                "VALUES (?, ?, ?, ?, ?, ?, 0)",
                 (role, name, phone, address, method, ref),
             )
     except sqlite3.IntegrityError:
