@@ -291,6 +291,24 @@
     margin-top: .25rem;
   }
 
+  .pay-info-box {
+    margin-top: .6rem;
+    padding: .75rem .9rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    font-size: .88rem;
+  }
+  .pay-info-box p {
+    margin: 0 0 .5rem;
+    color: #166534;
+    font-weight: 600;
+  }
+  .pay-info-box label {
+    margin: .2rem 0 .25rem;
+    font-size: .85rem;
+  }
+
   dialog {
     border: 0;
     border-radius: 16px;
@@ -366,7 +384,7 @@
       <h3>How Ani Market works</h3>
       <div class="steps">
         <div class="step"><span class="step-num">1</span><span>Consumers browse fresh listings directly from local farmers</span></div>
-        <div class="step"><span class="step-num">2</span><span>Tap Order, enter your quantity to see the total amount, and pick a delivery method</span></div>
+        <div class="step"><span class="step-num">2</span><span>Tap Order, enter your quantity to see the total amount, and pick a delivery and payment method</span></div>
         <div class="step"><span class="step-num">3</span><span>Send the message via text or email — nothing is ordered until the farmer confirms</span></div>
         <div class="step"><span class="step-num">4</span><span>Deal directly. Inspect goods before paying.</span></div>
       </div>
@@ -468,6 +486,19 @@
       <label for="dest">Delivery address (not needed for pickup)</label>
       <input id="dest" maxlength="160" placeholder="Full delivery address">
 
+      <label for="payMethod">Payment method *</label>
+      <select id="payMethod" required>
+        <option value="cod">Cash / Direct on pickup or delivery</option>
+        <option value="gcash">GCash</option>
+        <option value="paypal">PayPal</option>
+      </select>
+
+      <div id="payInfoBox" class="pay-info-box" hidden>
+        <p id="payInstructions"></p>
+        <label for="payRef">Reference / Transaction No. (optional now)</label>
+        <input id="payRef" maxlength="80" placeholder="Enter GCash or PayPal reference number">
+      </div>
+
       <div class="actions" style="margin-top:1.25rem">
         <button class="primary" type="submit">Write message</button>
         <button type="button" id="close">Close</button>
@@ -476,7 +507,7 @@
 
     <div id="ready" hidden>
       <p style="margin-bottom:.6rem;font-weight:600">Send this message to the farmer:</p>
-      <textarea id="msg" rows="9" aria-label="Message to the farmer" style="font-size:.92rem"></textarea>
+      <textarea id="msg" rows="10" aria-label="Message to the farmer" style="font-size:.92rem"></textarea>
       <p id="orderSaveNote" style="font-size:.85rem;color:var(--green-800);margin-top:.45rem"></p>
       <div class="actions" id="sendRow" style="margin-top:.85rem"></div>
     </div>
@@ -496,6 +527,11 @@ const $ = id => document.getElementById(id);
 const API = "/api/listings";
 const ORDERS_API = "/api/orders";
 let items = [];
+
+const PAYMENT_DETAILS = {
+  gcash: "Send via GCash to: 09XX XXX XXXX (Glenn Pansensoy) — confirm final total with the farmer first.",
+  paypal: "Send via PayPal to: pansensoyglenn150@gmail.com — confirm final total with the farmer first."
+};
 
 const PRODUCTS = {
   "Grains": ["Rice (palay)", "Milled rice", "Glutinous rice", "Corn", "Sorghum"],
@@ -625,6 +661,14 @@ function toggleShipOther() {
   if (!isOther) $("shipOther").value = "";
 }
 
+function togglePaymentInfo() {
+  const method = $("payMethod").value;
+  const show = method === "gcash" || method === "paypal";
+  $("payInfoBox").hidden = !show;
+  $("payInstructions").textContent = show ? PAYMENT_DETAILS[method] : "";
+  if (!show) $("payRef").value = "";
+}
+
 function openOrder(item) {
   current = item;
   currentPrice = parsePrice(item.price);
@@ -635,6 +679,7 @@ function openOrder(item) {
   $("buyerPhone").value = profile.phone || "";
   $("dest").value = [profile.address, profile.mark].filter(Boolean).join(", ");
   toggleShipOther();
+  togglePaymentInfo();
   $("orderSaveNote").textContent = "";
   $("orderForm").hidden = false;
   $("ready").hidden = true;
@@ -669,6 +714,7 @@ $("ship").onchange = () => {
   $("dest").setCustomValidity("");
   toggleShipOther();
 };
+$("payMethod").onchange = togglePaymentInfo;
 
 $("orderForm").onsubmit = async ev => {
   ev.preventDefault();
@@ -694,6 +740,10 @@ $("orderForm").onsubmit = async ev => {
     : 0;
   const courierLabel = how === "Other" ? courierOther : how;
 
+  const payMethod = $("payMethod").value;
+  const payRef = $("payRef").value.trim();
+  const payLabel = payMethod === "gcash" ? "GCash" : payMethod === "paypal" ? "PayPal" : "Cash / Direct";
+
   const totalLine = currentPrice.amount !== null && Number.isFinite(qty) && qty > 0
     ? "Estimated total: " + formatPeso(totalCost) + (pickup ? "" : " (+ shipping fee if any)")
     : "Total amount: Please confirm the final total";
@@ -709,6 +759,7 @@ $("orderForm").onsubmit = async ev => {
       : "Can you ship it by " + courierLabel + "? Please reply YES or NO with the final price and shipping fee.",
     pickup ? "" : "Deliver to: " + dest,
     !pickup && profile.map ? "Map: " + profile.map : "",
+    "Payment: " + payLabel + (payRef ? " (Ref: " + payRef + ")" : ""),
     "",
     "From: " + $("buyer").value.trim() + " · " + $("buyerPhone").value.trim()
   ].filter(Boolean).join("\n");
@@ -732,7 +783,9 @@ $("orderForm").onsubmit = async ev => {
         unit_price: currentPrice.amount ?? 0,
         total_cost: totalCost,
         courier_type: how,
-        courier_other: courierOther
+        courier_other: courierOther,
+        payment_method: payMethod,
+        payment_ref: payRef
       })
     });
     if (res.ok) {
