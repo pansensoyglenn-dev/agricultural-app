@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ani Market Admin</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 1.25rem; background: #f7f4ec; color: #1a241c; }
+  .card { background: #fff; border: 1px solid #d7e0d8; border-radius: 12px; padding: 1rem; margin-top: .85rem; }
+  input, button { font: inherit; padding: .6rem .8rem; border-radius: 8px; }
+  input { border: 1.5px solid #b8c7ba; width: 100%; margin: .4rem 0 .75rem; }
+  button { border: 1.5px solid #1f5c36; background: #1f5c36; color: #fff; font-weight: 600; cursor: pointer; margin-right: .4rem; }
+  button.secondary { background: #fff; color: #1f5c36; }
+  .badge { display: inline-block; font-size: .8rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; background: #e8f3ec; color: #1a4d2e; }
+</style>
+</head>
+<body>
+  <h1>Ani Market Admin</h1>
+  <div class="card">
+    <label for="key">Admin Key</label>
+    <input id="key" type="password" placeholder="Paste ADMIN_KEY">
+    <button id="loadBtn" type="button">Load Listings</button>
+    <p id="status"></p>
+  </div>
+  <div id="list"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let savedKey = "";
+
+async function callAdmin(body = {}) {
+  const res = await fetch("/api/admin", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + savedKey
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+function render(rows) {
+  $("list").innerHTML = rows.map(r => `
+    <div class="card">
+      <span class="badge">${r.approved ? "Approved" : "Pending"}</span>
+      <strong>#${r.id} — ${r.product}</strong>
+      <div>${r.price || ""} · ${r.quantity || ""} · ${r.farmer || ""}</div>
+      <div>${r.address || ""} · ${r.phone || ""}</div>
+      <div style="margin-top:.65rem">
+        <button type="button" onclick="act('approve', ${r.id})">Approve</button>
+        <button type="button" class="secondary" onclick="act('hide', ${r.id})">Hide</button>
+        <button type="button" class="secondary" onclick="act('delete', ${r.id})">Delete</button>
+      </div>
+    </div>
+  `).join("") || "<p>No listings found.</p>";
+}
+
+window.act = async (action, id) => {
+  $("status").textContent = "Updating…";
+  try {
+    render(await callAdmin({ action, id }));
+    $("status").textContent = "Updated.";
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+};
+
+$("loadBtn").onclick = async () => {
+  savedKey = $("key").value.trim();
+  if (!savedKey) { $("status").textContent = "Enter ADMIN_KEY first."; return; }
+  $("status").textContent = "Loading…";
+  try {
+    render(await callAdmin());
+    $("status").textContent = "Loaded.";
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
