@@ -3,7 +3,7 @@ import os
 import re
 import sqlite3
 from pathlib import Path
-from flask import Flask, jsonify, render_template, request, make_response
+from flask import Flask, jsonify, render_template, request, make_response, send_from_directory
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("ANI_DB_PATH", BASE_DIR / "ani_market.db"))
@@ -42,6 +42,23 @@ ADMIN_ACTIONS = {
 }
 
 
+ORDER_ACTIONS = {
+    "confirm": "UPDATE orders SET status = 'confirmed' WHERE id = ?",
+    "complete": "UPDATE orders SET status = 'completed' WHERE id = ?",
+    "mark_paid": "UPDATE orders SET payment_status = 'paid' WHERE id = ?",
+    "delete": "DELETE FROM orders WHERE id = ?",
+}
+
+MEMBER_ACTIONS = {
+    "activate": "UPDATE members SET status = 'active' WHERE id = ?",
+    "suspend": "UPDATE members SET status = 'pending' WHERE id = ?",
+    "delete": "DELETE FROM members WHERE id = ?",
+}
+
+ALLOWED_COURIERS = {"J&T Express", "Lalamove", "Other", "I will pick them up"}
+ALLOWED_PAYMENTS = {"cod", "gcash", "paypal"}
+
+
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -67,7 +84,65 @@ def init_db():
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS members (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                role TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                phone TEXT NOT NULL UNIQUE,
+                address TEXT NOT NULL,
+                payment_method TEXT NOT NULL,
+                payment_ref TEXT NOT NULL,
+                fee_paid REAL NOT NULL DEFAULT 1000,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                buyer_name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                address TEXT NOT NULL,
+                landmark TEXT,
+                product TEXT NOT NULL,
+                quantity REAL NOT NULL,
+                unit_price REAL NOT NULL DEFAULT 0,
+                total_cost REAL NOT NULL,
+                courier_type TEXT NOT NULL,
+                courier_other TEXT,
+                payment_method TEXT NOT NULL,
+                payment_ref TEXT,
+                payment_status TEXT NOT NULL DEFAULT 'unpaid',
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
         conn.commit()
+
+
+def member_error(conn, phone, role):
+    """Return an error message, or None if the phone is an active member."""
+    row = conn.execute(
+        "SELECT role, status FROM members WHERE phone = ?", (phone,)
+    ).fetchone()
+    if not row:
+        return (f"Only registered {role}s can continue. "
+                "Complete the one-time \u20b11,000 lifetime registration first.")
+    if row["role"] != role:
+        return f"This phone number is registered as a {row['role']}, not a {role}."
+    if row["status"] != "active":
+        return f"Your {role} registration is still pending payment verification."
+    return None
+
+
+def text(body, key):
+    val = body.get(key)
+    return val.strip() if isinstance(val, str) else ""
 
 
 def json_no_store(data, status=200):
@@ -159,6 +234,10 @@ def api_listings():
         return json_no_store({"error": "Please check your entries"}, 400)
 
     with get_db() as conn:
+        problem = member_error(conn, cleaned["phone"], "farmer")
+        if problem:
+            return json_no_store({"error": problem}, 403)
+
         waiting = conn.execute(
             "SELECT COUNT(*) AS n FROM listings WHERE approved = 0"
         ).fetchone()
@@ -175,6 +254,80 @@ def api_listings():
             [cleaned[col] for col in INSERT_COLS],
         )
         conn.commit()
+
+    return json_no_store({"ok": True}, 201)
+
+
+@app.route("/api/members", methods=["POST"])
+def api_members():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return json_no_store({"error": "Invalid JSON"}, 400)
+
+    role = text(body, "role").lower()
+    name = text(body, "full_name")[:80]
+    phone = text(body, "phone")[:20]
+    address = text(body, "address")[:160]
+    method = text(body, "payment_method").lower()
+    ref = text(body, "payment_ref")[:80]
+
+    if (role not in ("farmer", "buyer") or len(name) < 2
+            or not re.match(r"^[0-9+() \-]{7,20}$", phone) or len(address) < 5
+            or method not in ("gcash", "paypal") or len(ref) < 4):
+        return json_no_store(
+            {"error": "Please complete all registration fields and your payment reference number."}, 400)
+
+    try:
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO members (role, full_name, phone, address, payment_method, payment_ref) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (role, name, phone, address, method, ref),
+            )
+    except sqlite3.IntegrityError:
+        return json_no_store({"error": "This phone number is already registered."}, 409)
+
+    return json_no_store({"ok": True}, 201)
+
+
+@app.route("/api/orders", methods=["POST"])
+def api_orders():
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return json_no_store({"error": "Invalid JSON"}, 400)
+
+    name, phone = text(body, "buyer_name"), text(body, "phone")
+    address, product = text(body, "address"), text(body, "product")
+    courier = text(body, "courier_type")
+    courier_other = text(body, "courier_other")
+    method = text(body, "payment_method").lower() or "cod"
+    try:
+        quantity = float(body.get("quantity"))
+        unit_price = float(body.get("unit_price") or 0)
+        total = float(body.get("total_cost"))
+    except (TypeError, ValueError):
+        quantity = unit_price = total = -1.0
+
+    if (not (name and phone and address and product)
+            or not 0 < quantity < float("inf") or not 0 <= total < float("inf")
+            or courier not in ALLOWED_COURIERS or method not in ALLOWED_PAYMENTS):
+        return json_no_store({"error": "Please complete all required order fields."}, 400)
+    if courier == "Other" and not courier_other:
+        return json_no_store({"error": "Please specify your preferred courier."}, 400)
+
+    with get_db() as conn:
+        problem = member_error(conn, phone, "buyer")
+        if problem:
+            return json_no_store({"error": problem}, 403)
+        conn.execute(
+            "INSERT INTO orders (buyer_name, phone, address, landmark, product, quantity, "
+            "unit_price, total_cost, courier_type, courier_other, payment_method, payment_ref) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (name, phone, address, text(body, "landmark") or None, product, quantity,
+             max(unit_price, 0), total, courier,
+             courier_other if courier == "Other" else None, method,
+             text(body, "payment_ref")[:80] or None),
+        )
 
     return json_no_store({"ok": True}, 201)
 
@@ -203,30 +356,49 @@ def api_admin():
     if not same_secret(provided, ADMIN_KEY):
         return json_no_store({"error": "Wrong password"}, 401)
 
-    action = body.get("action")
     with get_db() as conn:
-        if action is not None:
-            sql = ADMIN_ACTIONS.get(action)
+        for action_key, id_key, actions in (
+            ("action", "id", ADMIN_ACTIONS),
+            ("order_action", "order_id", ORDER_ACTIONS),
+            ("member_action", "member_id", MEMBER_ACTIONS),
+        ):
+            action = body.get(action_key)
+            if action is None:
+                continue
+            sql = actions.get(action) if isinstance(action, str) else None
             if not sql:
                 return json_no_store({"error": "Invalid action"}, 400)
+            try:
+                row_id = int(body.get(id_key))
+            except (TypeError, ValueError):
+                row_id = 0
+            if row_id <= 0:
+                return json_no_store({"error": "Invalid id"}, 400)
+            conn.execute(sql, (row_id,))
 
-            listing_id = body.get("id")
-            if not isinstance(listing_id, int) or isinstance(listing_id, bool) or listing_id <= 0:
-                try:
-                    listing_id = int(listing_id)
-                except (TypeError, ValueError):
-                    return json_no_store({"error": "Invalid listing id"}, 400)
-                if listing_id <= 0:
-                    return json_no_store({"error": "Invalid listing id"}, 400)
+        def rows(query):
+            return [dict(r) for r in conn.execute(query).fetchall()]
 
-            conn.execute(sql, (listing_id,))
-            conn.commit()
+        data = {
+            "listings": rows("SELECT * FROM listings ORDER BY approved ASC, id DESC LIMIT 500"),
+            "orders": rows("SELECT * FROM orders ORDER BY id DESC LIMIT 500"),
+            "members": rows("SELECT * FROM members ORDER BY status ASC, id DESC LIMIT 500"),
+        }
 
-        rows = conn.execute(
-            "SELECT * FROM listings ORDER BY approved ASC, id DESC LIMIT 500"
-        ).fetchall()
+    return json_no_store(data)
 
-    return json_no_store([dict(r) for r in rows])
+
+@app.route("/manifest.json")
+@app.route("/sw.js")
+@app.route("/icon-192.png")
+@app.route("/icon-512.png")
+def app_files():
+    return send_from_directory(BASE_DIR / "static", request.path.lstrip("/"))
+
+
+@app.route("/privacy.html")
+def privacy():
+    return send_from_directory(BASE_DIR, "privacy.html")
 
 
 init_db()
