@@ -44,6 +44,12 @@ const ADMIN_ACTIONS = new Map([
   ["delete",  { sql: "DELETE FROM listings WHERE id = ?" }],
 ]);
 
+const ORDER_ACTIONS = new Map([
+  ["confirm",  { sql: "UPDATE orders SET status = 'confirmed' WHERE id = ?" }],
+  ["complete", { sql: "UPDATE orders SET status = 'completed' WHERE id = ?" }],
+  ["delete",   { sql: "DELETE FROM orders WHERE id = ?" }],
+]);
+
 const ALLOWED_COURIERS = new Set([
   "J&T Express",
   "Lalamove",
@@ -245,11 +251,35 @@ async function handleAdmin(request, env) {
     await env.DB.prepare(spec.sql).bind(id).run();
   }
 
-  const { results } = await env.DB.prepare(
+  if (body?.order_action !== undefined) {
+    const spec = ORDER_ACTIONS.get(body.order_action);
+    if (!spec) {
+      return json({ error: "Invalid order action" }, 400);
+    }
+
+    const orderId = Number(body.order_id);
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+      return json({ error: "Invalid order id" }, 400);
+    }
+
+    await env.DB.prepare(spec.sql).bind(orderId).run();
+  }
+
+  const { results: listings } = await env.DB.prepare(
     "SELECT * FROM listings ORDER BY approved ASC, id DESC LIMIT 500"
   ).all();
 
-  return json(results);
+  let orders = [];
+  try {
+    const res = await env.DB.prepare(
+      "SELECT * FROM orders ORDER BY id DESC LIMIT 500"
+    ).all();
+    orders = res.results || [];
+  } catch {
+    orders = [];
+  }
+
+  return json({ listings, orders });
 }
 
 export default {
