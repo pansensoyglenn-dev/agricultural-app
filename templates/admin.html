@@ -82,7 +82,7 @@
 </head>
 <body>
   <h1>Ani Market Admin</h1>
-  <p class="sub">Review farmer listings, manage consumer orders, and verify ₱1,000 lifetime farmer &amp; buyer registrations.</p>
+  <p class="sub">Review farmer listings, manage consumer orders, and approve free farmer &amp; buyer registrations.</p>
 
   <div class="card">
     <label for="key">Admin Key</label>
@@ -206,11 +206,7 @@ function renderAll() {
         <span class="badge">${esc(roleLabel)}</span>
         <strong>#${esc(m.id)} — ${esc(m.full_name)}</strong>
         <div class="meta">Phone: <strong>${esc(m.phone)}</strong> · Address: ${esc(m.address || "")}</div>
-        <div class="meta">
-          Fee: <span class="total">${esc(peso(m.fee_paid ?? 1000))}</span> (Lifetime)
-          · Via <strong>${esc((m.payment_method || "").toUpperCase())}</strong>
-          · Ref: <code>${esc(m.payment_ref || "—")}</code>
-        </div>
+        <div class="meta">Free registration</div>
         <div class="meta">${esc(m.created_at || "")}</div>
         <div style="margin-top:.65rem">
           ${!isActive
