@@ -44,6 +44,13 @@ const ADMIN_ACTIONS = new Map([
   ["delete",  { sql: "DELETE FROM listings WHERE id = ?" }],
 ]);
 
+const ALLOWED_COURIERS = new Set([
+  "J&T Express",
+  "Lalamove",
+  "Other",
+  "I will pick them up",
+]);
+
 function clean(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
 
@@ -146,6 +153,63 @@ async function handleListings(request, env) {
   return json({ ok: true }, 201);
 }
 
+async function handleOrders(request, env) {
+  if (request.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405);
+  }
+
+  const { data: body, error } = await readJson(request);
+  if (error) return error;
+
+  const buyerName = typeof body?.buyer_name === "string" ? body.buyer_name.trim() : "";
+  const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+  const address = typeof body?.address === "string" ? body.address.trim() : "";
+  const landmark = typeof body?.landmark === "string" ? body.landmark.trim() : null;
+  const product = typeof body?.product === "string" ? body.product.trim() : "";
+  const quantity = Number(body?.quantity);
+  const unitPrice = Number(body?.unit_price ?? 0);
+  const totalCost = Number(body?.total_cost);
+  const courierType = typeof body?.courier_type === "string" ? body.courier_type.trim() : "";
+  const courierOther = typeof body?.courier_other === "string" ? body.courier_other.trim() : null;
+
+  if (
+    !buyerName ||
+    !phone ||
+    !address ||
+    !product ||
+    !Number.isFinite(quantity) || quantity <= 0 ||
+    !Number.isFinite(totalCost) || totalCost < 0 ||
+    !ALLOWED_COURIERS.has(courierType)
+  ) {
+    return json({ error: "Please complete all required order fields." }, 400);
+  }
+
+  if (courierType === "Other" && !courierOther) {
+    return json({ error: "Please specify your preferred courier." }, 400);
+  }
+
+  await env.DB.prepare(
+    `INSERT INTO orders
+      (buyer_name, phone, address, landmark, product, quantity, unit_price, total_cost, courier_type, courier_other)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      buyerName,
+      phone,
+      address,
+      landmark || null,
+      product,
+      quantity,
+      Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : 0,
+      totalCost,
+      courierType,
+      courierType === "Other" ? courierOther : null
+    )
+    .run();
+
+  return json({ ok: true }, 201);
+}
+
 async function handleAdmin(request, env) {
   if (request.method !== "POST") {
     return json({ error: "Method not allowed" }, 405);
@@ -205,6 +269,9 @@ export default {
     try {
       if (pathname === "/api/listings") {
         return await handleListings(request, env);
+      }
+      if (pathname === "/api/orders") {
+        return await handleOrders(request, env);
       }
       if (pathname === "/api/admin") {
         return await handleAdmin(request, env);
