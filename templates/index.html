@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ani Market — Buy direct from local farmers</title>
+<meta name="description" content="Ani Market connects consumers directly with local farmers. Fresh produce, fair prices, no middlemen.">
+<meta name="theme-color" content="#1a4d2e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --green-900: #0f2e1c;
+    --green-800: #1a4d2e;
+    --green-700: #1f5c36;
+    --green-600: #2a7a48;
+    --green-100: #e8f3ec;
+    --cream: #f7f4ec;
+    --cream-dark: #efebe0;
+    --ink: #1a241c;
+    --muted: #5a6b5e;
+    --amber: #b86e00;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,.06);
+    --shadow-md: 0 4px 20px rgba(0,0,0,.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(145deg, var(--green-800), var(--green-900));
+    color: #fff;
+    padding: 1.25rem 1.25rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 16px rgba(0,0,0,.15);
+  }
+  .header-inner { max-width: 720px; margin: 0 auto; }
+  header h1 {
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+  }
+  header p {
+    margin-top: .2rem;
+    font-size: .95rem;
+    opacity: .88;
+  }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .tabs {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+    background: var(--cream-dark);
+    padding: .35rem;
+    border-radius: 14px;
+  }
+  .tabs button {
+    flex: 1;
+    font: inherit;
+    font-weight: 600;
+    font-size: .95rem;
+    border: none;
+    border-radius: 10px;
+    padding: .7rem .9rem;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .18s ease;
+  }
+  .tabs button[aria-pressed="true"] {
+    background: #fff;
+    color: var(--green-800);
+    box-shadow: var(--shadow);
+  }
+
+  button, .btn {
+    font: inherit;
+    font-weight: 600;
+    border: 2px solid var(--green-700);
+    border-radius: 10px;
+    padding: .65rem 1.1rem;
+    background: #fff;
+    color: var(--green-700);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all .15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+  }
+  button:hover, .btn:hover { background: var(--green-100); }
+  button:active, .btn:active { transform: scale(.98); }
+  .primary {
+    background: var(--green-700);
+    color: #fff;
+    border-color: var(--green-700);
+  }
+  .primary:hover { background: var(--green-800); border-color: var(--green-800); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+
+  input, textarea, select {
+    font: inherit;
+    width: 100%;
+    padding: .75rem .9rem;
+    border: 1.5px solid #c5d0c7;
+    border-radius: 10px;
+    background: #fff;
+    color: inherit;
+    transition: border-color .15s;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--green-600);
+    box-shadow: 0 0 0 3px rgba(42,122,72,.15);
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    font-size: .9rem;
+    margin: .9rem 0 .3rem;
+    color: var(--ink);
+  }
+  .check {
+    display: flex;
+    gap: .7rem;
+    align-items: flex-start;
+    font-weight: 400;
+    font-size: .9rem;
+    margin-top: 1rem;
+  }
+  .check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    margin-top: .15rem;
+  }
+
+  details {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: .9rem 1rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+    border: 1px solid #e5ebe6;
+  }
+  summary {
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary { margin-bottom: .75rem; }
+
+  article {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.1rem 1.15rem;
+    margin-top: .85rem;
+    box-shadow: var(--shadow);
+    border: 1px solid #e5ebe6;
+    transition: box-shadow .2s;
+  }
+  article:hover { box-shadow: var(--shadow-md); }
+  article h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0 0 .15rem;
+  }
+  article p { margin: .2rem 0; color: var(--muted); font-size: .92rem; }
+  .price {
+    color: var(--amber);
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin: .35rem 0 !important;
+  }
+  .meta { display: flex; flex-wrap: wrap; gap: .5rem .9rem; margin: .4rem 0; font-size: .88rem; }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .85rem;
+  }
+
+  .filters {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    margin-bottom: .5rem;
+  }
+  .filters select, .filters input {
+    background: #fff;
+  }
+
+  #status, #formStatus, #meStatus, #gpsText {
+    margin: .75rem 0;
+    font-weight: 600;
+    font-size: .92rem;
+  }
+  .status-empty {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--muted);
+    background: #fff;
+    border-radius: 14px;
+    border: 1px dashed #c5d0c7;
+  }
+
+  .how {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.25rem;
+    margin: 1.5rem 0;
+    box-shadow: var(--shadow);
+    border: 1px solid #e5ebe6;
+  }
+  .how h3 {
+    font-size: 1.05rem;
+    margin-bottom: .85rem;
+    color: var(--green-800);
+  }
+  .steps {
+    display: grid;
+    gap: .7rem;
+  }
+  .step {
+    display: flex;
+    gap: .7rem;
+    align-items: flex-start;
+    font-size: .9rem;
+  }
+  .step-num {
+    background: var(--green-100);
+    color: var(--green-800);
+    font-weight: 700;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: .8rem;
+  }
+
+  .qty-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem;
+  }
+  .total-box {
+    margin-top: .75rem;
+    padding: .75rem .9rem;
+    background: var(--green-100);
+    border: 1px solid #c5d9cc;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    color: var(--green-900);
+  }
+  .total-box span:last-child {
+    color: var(--amber);
+    font-size: 1.15rem;
+  }
+  .total-note {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-top: .25rem;
+  }
+
+  .pay-info-box {
+    margin-top: .6rem;
+    padding: .75rem .9rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    font-size: .88rem;
+  }
+  .pay-info-box p {
+    margin: 0 0 .5rem;
+    color: #166534;
+    font-weight: 600;
+  }
+  .pay-info-box label {
+    margin: .2rem 0 .25rem;
+    font-size: .85rem;
+  }
+
+  dialog {
+    border: 0;
+    border-radius: 16px;
+    padding: 0;
+    width: min(94vw, 480px);
+    background: var(--cream);
+    color: inherit;
+    box-shadow: 0 20px 50px rgba(0,0,0,.2);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dialog-body { padding: 1.35rem 1.25rem; }
+  dialog h2 { font-size: 1.2rem; margin-bottom: .25rem; }
+
+  footer {
+    font-size: .82rem;
+    color: var(--muted);
+    padding: 1.75rem 1.25rem 2.5rem;
+    text-align: center;
+    line-height: 1.6;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  footer a { color: var(--green-700); }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <h1>🌾 Ani Market</h1>
+    <p>Consumers buy direct from local farmers · Fair prices · No middlemen</p>
+  </div>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist">
+    <button id="tabFind" role="tab" aria-pressed="true" aria-selected="true">🛒 Consumers</button>
+    <button id="tabSell" role="tab" aria-pressed="false" aria-selected="false">👩‍🌾 Farmers</button>
+  </nav>
+
+  <section id="find" role="tabpanel">
+    <details id="buyerReg" style="border:1.5px solid var(--green-600);background:var(--green-100);">
+      <summary>🪪 New buyer? Register once — ₱1,000 lifetime access</summary>
+      <p style="font-size:.9rem;color:var(--green-900);margin-bottom:.65rem;">
+        One-time perpetual registration fee: <strong>₱1,000</strong> (0% order commission).
+        Pay via <strong>GCash: 09757841228</strong> (Glenn Pansensoy) or
+        <strong>PayPal:</strong> <a href="https://paypal.me/GlennPansensoy" target="_blank" rel="noopener">paypal.me/GlennPansensoy</a>,
+        then enter your reference number below.
+      </p>
+      <form id="buyerRegForm">
+        <label for="bRegName">Full name *</label>
+        <input id="bRegName" required minlength="2" maxlength="80" placeholder="Juan Dela Cruz">
+
+        <label for="bRegPhone">Phone number (use this same number when ordering) *</label>
+        <input id="bRegPhone" type="tel" required pattern="[0-9+\(\) \-]{7,20}" maxlength="20" placeholder="09XX XXX XXXX">
+
+        <label for="bRegAddress">Address *</label>
+        <input id="bRegAddress" required minlength="5" maxlength="160" placeholder="Purok, barangay, town, province">
+
+        <label for="bRegMethod">Payment method *</label>
+        <select id="bRegMethod" required>
+          <option value="gcash">GCash (09757841228)</option>
+          <option value="paypal">PayPal (paypal.me/GlennPansensoy)</option>
+        </select>
+
+        <label for="bRegRef">Payment Reference / Transaction No. *</label>
+        <input id="bRegRef" required minlength="4" maxlength="80" placeholder="Enter GCash or PayPal reference number">
+
+        <button class="primary" id="bRegSend" type="submit" style="width:100%;margin-top:1rem;padding:.8rem">Submit ₱1,000 Buyer Registration</button>
+        <p id="bRegStatus" role="status" style="margin-top:.65rem;font-weight:600;font-size:.9rem;"></p>
+      </form>
+    </details>
+
+    <details id="me">
+      <summary>📍 My delivery details</summary>
+      <form id="meForm">
+        <label for="meName">Your name *</label>
+        <input id="meName" required maxlength="60" autocomplete="name" placeholder="Juan Dela Cruz">
+        <label for="mePhone">Phone number (must match your registered buyer account) *</label>
+        <input id="mePhone" type="tel" required maxlength="20" autocomplete="tel" placeholder="09XX XXX XXXX">
+        <label for="meAddress">Delivery address *</label>
+        <input id="meAddress" required maxlength="160" autocomplete="street-address" placeholder="Purok, barangay, town, province">
+        <label for="meMark">Landmark (optional)</label>
+        <input id="meMark" maxlength="100" placeholder="Near the barangay hall / school">
+        <div class="actions" style="margin-top:1rem">
+          <button type="button" id="gps">📍 Add map location</button>
+          <button class="primary" type="submit">Save</button>
+          <button type="button" id="forget">Clear</button>
+        </div>
+        <p id="gpsText"></p>
+        <p id="meStatus" role="status">Saved only on this device. Farmers receive these details only when you send an order.</p>
+      </form>
+    </details>
+
+    <div class="filters">
+      <select id="pick" aria-label="Filter by product"></select>
+      <input id="search" type="search" placeholder="Search by place, farmer, or keyword…" aria-label="Search listings">
+    </div>
+
+    <p id="status" role="status">Loading listings…</p>
+    <div id="list"></div>
+
+    <div class="how">
+      <h3>How Ani Market works</h3>
+      <div class="steps">
+        <div class="step"><span class="step-num">1</span><span>Registered buyers browse fresh listings directly from registered local farmers</span></div>
+        <div class="step"><span class="step-num">2</span><span>Tap Order, enter your quantity to see the total amount, and pick a delivery and payment method</span></div>
+        <div class="step"><span class="step-num">3</span><span>Send the message via text or email — nothing is ordered until the farmer confirms</span></div>
+        <div class="step"><span class="step-num">4</span><span>Deal directly. Inspect goods before paying.</span></div>
+      </div>
+    </div>
+
+    <div style="margin:1.25rem 0;padding:1.1rem 1.25rem;background:var(--green-100);border:1px solid #c5d9cc;border-radius:14px;text-align:center;">
+      <p style="font-weight:700;color:var(--green-900);margin-bottom:.3rem;">📢 Feature your farm or advertise here</p>
+      <p style="font-size:.9rem;color:var(--muted);margin-bottom:.75rem;">
+        0% order commission. Want to pin your harvest at the top of the feed or promote your agri-supply shop, seeds, feeds, or hauling service?
+      </p>
+      <div class="actions" style="justify-content:center;margin-top:0;">
+        <a class="btn primary" href="mailto:pansensoyglenn150@gmail.com?subject=Ani%20Market%20Featured%20Listing%20or%20Sponsor">Contact to Sponsor</a>
+        <a class="btn" href="sms:09757841228?&body=Hello%20Ani%20Market%2C%20I%20would%20like%20to%20feature%20my%20listing%20or%20advertise.">Text 09757841228</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="sell" hidden role="tabpanel">
+    <details id="farmerReg" style="border:1.5px solid var(--green-600);background:var(--green-100);">
+      <summary>🪪 New farmer? Register once — ₱1,000 lifetime access</summary>
+      <p style="font-size:.9rem;color:var(--green-900);margin-bottom:.65rem;">
+        One-time perpetual registration fee: <strong>₱1,000</strong> (0% commission on all future sales).
+        Pay via <strong>GCash: 09757841228</strong> (Glenn Pansensoy) or
+        <strong>PayPal:</strong> <a href="https://paypal.me/GlennPansensoy" target="_blank" rel="noopener">paypal.me/GlennPansensoy</a>,
+        then enter your reference number below.
+      </p>
+      <form id="regForm">
+        <label for="regName">Farmer / farm full name *</label>
+        <input id="regName" required minlength="2" maxlength="80" placeholder="Juan Dela Cruz / Juan’s Farm">
+
+        <label for="regPhone">Phone number (use this same number when listing) *</label>
+        <input id="regPhone" type="tel" required pattern="[0-9+\(\) \-]{7,20}" maxlength="20" placeholder="09XX XXX XXXX">
+
+        <label for="regAddress">Farm address *</label>
+        <input id="regAddress" required minlength="5" maxlength="160" placeholder="Barangay, town, province">
+
+        <label for="regMethod">Payment method *</label>
+        <select id="regMethod" required>
+          <option value="gcash">GCash (09757841228)</option>
+          <option value="paypal">PayPal (paypal.me/GlennPansensoy)</option>
+        </select>
+
+        <label for="regRef">Payment Reference / Transaction No. *</label>
+        <input id="regRef" required minlength="4" maxlength="80" placeholder="Enter GCash or PayPal reference number">
+
+        <button class="primary" id="regSend" type="submit" style="width:100%;margin-top:1rem;padding:.8rem">Submit ₱1,000 Farmer Registration</button>
+        <p id="regStatus" role="status" style="margin-top:.65rem;font-weight:600;font-size:.9rem;"></p>
+      </form>
+    </details>
+
+    <form id="form">
+      <h2 style="font-size:1.25rem;margin-bottom:.35rem">List your products</h2>
+      <p style="color:var(--muted);margin-bottom:1rem;font-size:.95rem">Registered farmers can reach consumers in their area. Listings are reviewed before they appear publicly.</p>
+
+      <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+
+      <label for="choice">Product *</label>
+      <select id="choice" required></select>
+      <div id="otherBox" hidden>
+        <label for="product">Type the product name *</label>
+        <input id="product" minlength="2" maxlength="80" placeholder="e.g. Organic red onion">
+      </div>
+
+      <label for="price">Price per unit *</label>
+      <input id="price" required maxlength="40" placeholder="₱50 per kilo / ₱120 per tray">
+
+      <label for="quantity">Available quantity *</label>
+      <input id="quantity" required maxlength="40" placeholder="100 kilos / 20 trays">
+
+      <label for="farmer">Farmer or farm name *</label>
+      <input id="farmer" required minlength="2" maxlength="80" placeholder="Juan’s Farm / Maria Santos">
+
+      <label for="address">Address *</label>
+      <input id="address" required minlength="5" maxlength="160" placeholder="Barangay, town, province">
+
+      <label for="phone">Phone number (must match your registered farmer account) *</label>
+      <input id="phone" type="tel" required pattern="[0-9+\(\) \-]{7,20}" maxlength="20" placeholder="09XX XXX XXXX">
+
+      <label for="email">Email (optional)</label>
+      <input id="email" type="email" maxlength="120" placeholder="you@email.com">
+
+      <label for="details">Details (optional)</label>
+      <textarea id="details" rows="3" maxlength="300" placeholder="Harvest date, variety, organic, notes for consumers…"></textarea>
+
+      <label class="check">
+        <input id="consent" type="checkbox" required>
+        <span>I agree that my name, address, phone number and email will be shown publicly so consumers can contact me.</span>
+      </label>
+
+      <p style="margin-top:1.25rem">
+        <button class="primary" id="send" style="width:100%;padding:.85rem">Submit for review</button>
+      </p>
+      <p id="formStatus" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<dialog id="order" aria-labelledby="oTitle">
+  <div class="dialog-body">
+    <form id="orderForm">
+      <h2 id="oTitle"></h2>
+      <p id="oPrice" style="color:var(--amber);font-weight:700;font-size:.95rem;margin-bottom:.25rem"></p>
+      <p style="color:var(--muted);font-size:.88rem;margin-bottom:.5rem">Nothing is ordered until the farmer replies yes.</p>
+
+      <div class="qty-row">
+        <div>
+          <label for="qty">Quantity *</label>
+          <input id="qty" type="number" min="0.1" step="any" required value="1" placeholder="e.g. 5">
+        </div>
+        <div>
+          <label for="unit">Unit *</label>
+          <input id="unit" required maxlength="24" placeholder="kilo / tray / sack">
+        </div>
+      </div>
+
+      <div class="total-box" aria-live="polite">
+        <span>Estimated total</span>
+        <span id="totalAmount">₱0.00</span>
+      </div>
+      <p id="totalNote" class="total-note"></p>
+
+      <label for="ship">Delivery method *</label>
+      <select id="ship" required>
+        <option value="">Choose one</option>
+        <option value="J&T Express">J&amp;T Express</option>
+        <option value="Lalamove">Lalamove</option>
+        <option value="Other">Other (specify courier)</option>
+        <option value="I will pick them up">I will pick them up</option>
+      </select>
+      <div id="shipOtherBox" hidden>
+        <label for="shipOther">Specify courier *</label>
+        <input id="shipOther" maxlength="60" placeholder="e.g. LBC, Maxim, local driver">
+      </div>
+      <p style="font-size:.85rem;color:var(--muted);margin:.4rem 0 0">Note: Fresh produce, fish and live animals may not be accepted by all couriers. Confirm first.</p>
+
+      <label for="buyer">Your name *</label>
+      <input id="buyer" required maxlength="60">
+
+      <label for="buyerPhone">Your phone number (must match your registered buyer account) *</label>
+      <input id="buyerPhone" type="tel" required maxlength="20">
+
+      <label for="dest">Delivery address (not needed for pickup)</label>
+      <input id="dest" maxlength="160" placeholder="Full delivery address">
+
+      <label for="payMethod">Payment method *</label>
+      <select id="payMethod" required>
+        <option value="cod">Cash / Direct on pickup or delivery</option>
+        <option value="gcash">GCash</option>
+        <option value="paypal">PayPal</option>
+      </select>
+
+      <div id="payInfoBox" class="pay-info-box" hidden>
+        <p id="payInstructions"></p>
+        <label for="payRef">Reference / Transaction No. (optional now)</label>
+        <input id="payRef" maxlength="80" placeholder="Enter GCash or PayPal reference number">
+      </div>
+
+      <div class="actions" style="margin-top:1.25rem">
+        <button class="primary" type="submit">Write message</button>
+        <button type="button" id="close">Close</button>
+      </div>
+    </form>
+
+    <div id="ready" hidden>
+      <p style="margin-bottom:.6rem;font-weight:600">Send this message to the farmer:</p>
+      <textarea id="msg" rows="10" aria-label="Message to the farmer" style="font-size:.92rem"></textarea>
+      <p id="orderSaveNote" style="font-size:.85rem;color:var(--green-800);margin-top:.45rem"></p>
+      <div class="actions" id="sendRow" style="margin-top:.85rem"></div>
+    </div>
+  </div>
+</dialog>
+
+<footer>
+  Consumers deal directly with farmers. Always check the goods before paying.<br>
+  Listings are reviewed before they appear, but Ani Market does not guarantee any sale or quality.<br><br>
+  To change or remove your listing, email
+  <a href="mailto:pansensoyglenn150@gmail.com">pansensoyglenn150@gmail.com</a>.<br>
+  <a href="privacy.html">Privacy Policy</a>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = "/api/listings";
+const ORDERS_API = "/api/orders";
+const MEMBERS_API = "/api/members";
+let items = [];
+
+const PAYMENT_DETAILS = {
+  gcash: "Send via GCash to: 09757841228 (Glenn Pansensoy) — confirm final total with the farmer first.",
+  paypal: "Send via PayPal: https://paypal.me/GlennPansensoy (or pansensoyglenn150@gmail.com) — confirm final total with the farmer first."
+};
+
+const PRODUCTS = {
+  "Grains": ["Rice (palay)", "Milled rice", "Glutinous rice", "Corn", "Sorghum"],
+  "Beans and nuts": ["Mung beans (monggo)", "String beans", "Winged beans (sigarilyas)", "Hyacinth beans (bataw)", "Lima beans (patani)", "Peanuts", "Soybeans"],
+  "Vegetables": ["Tomato", "Lettuce", "Cabbage", "Pechay", "Water spinach (kangkong)", "Eggplant", "Okra", "Bitter gourd (ampalaya)", "Bottle gourd (upo)", "Sponge gourd (patola)", "Squash", "Chayote (sayote)", "Cucumber", "Radish", "Carrot", "Bell pepper", "Malunggay", "Jute leaves (saluyot)"],
+  "Root crops": ["Potato", "Cassava", "Sweet potato (camote)", "Taro (gabi)", "Purple yam (ube)"],
+  "Spices": ["Onion", "Garlic", "Ginger", "Turmeric", "Chili", "Lemongrass"],
+  "Fruits": ["Banana", "Mango", "Lanzones", "Durian", "Rambutan", "Mangosteen", "Marang", "Jackfruit", "Pineapple", "Papaya", "Calamansi", "Pomelo", "Guava", "Avocado", "Watermelon", "Melon"],
+  "Plantation crops": ["Coconut", "Copra", "Rubber", "Oil palm", "Cacao", "Coffee", "Sugarcane", "Abaca"],
+  "Livestock and poultry": ["Chicken", "Duck", "Eggs", "Pig", "Goat", "Cattle", "Carabao"],
+  "Fish and others": ["Tilapia", "Milkfish (bangus)", "Other fish", "Honey"]
+};
+const KNOWN = Object.values(PRODUCTS).flat();
+
+function parsePrice(text) {
+  if (!text) return { amount: null, unit: "" };
+  const cleaned = String(text).replace(/,/g, "");
+  const match = cleaned.match(/(\d+(?:\.\d+)?)/);
+  const amount = match ? parseFloat(match[1]) : null;
+  let unit = "";
+  const unitMatch = cleaned.match(/(?:per|\/)\s*([a-zA-Z]+)/i);
+  if (unitMatch) unit = unitMatch[1].toLowerCase();
+  return { amount, unit };
+}
+
+function formatPeso(num) {
+  return "₱" + Number(num).toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function fill(select, first, extra) {
+  const chosen = select.value;
+  select.replaceChildren(new Option(first, ""));
+  const groups = { ...PRODUCTS };
+  if (extra.length) groups["Also listed"] = extra;
+  for (const [label, names] of Object.entries(groups)) {
+    const g = document.createElement("optgroup");
+    g.label = label;
+    g.append(...names.map(n => new Option(n, n)));
+    select.append(g);
+  }
+  select.value = chosen;
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function link(label, href) {
+  const a = el("a", label, "btn");
+  a.href = href;
+  return a;
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const pick = $("pick").value;
+  const shown = items.filter(i =>
+    (!pick || i.product === pick) &&
+    [i.product, i.address, i.farmer, i.details || ""].join(" ").toLowerCase().includes(q)
+  );
+
+  $("list").replaceChildren(...shown.map(i => {
+    const card = el("article");
+    card.append(el("h2", i.product));
+    if (i.price) card.append(el("p", i.price, "price"));
+    const meta = el("div", "", "meta");
+    if (i.quantity) meta.append(el("span", "📦 " + i.quantity));
+    meta.append(el("span", "👩‍🌾 " + i.farmer));
+    card.append(meta);
+    card.append(el("p", "📍 " + i.address));
+    if (i.details) card.append(el("p", i.details));
+
+    const row = el("div", "", "actions");
+    const buy = el("button", "Order", "primary");
+    buy.onclick = () => openOrder(i);
+    row.append(buy);
+
+    if (i.phone) {
+      const n = i.phone.replace(/[^0-9+]/g, "");
+      row.append(link("Call", "tel:" + n));
+      row.append(link("Text", "sms:" + n));
+    }
+    if (i.email) {
+      row.append(link("Email", "mailto:" + encodeURIComponent(i.email).replace("%40", "@")));
+    }
+    card.append(row);
+    return card;
+  }));
+
+  if (shown.length) {
+    $("status").textContent = shown.length + " listing" + (shown.length === 1 ? "" : "s");
+  } else if (items.length) {
+    $("status").innerHTML = `<div class="status-empty">No matches found.<br>Try a different product or keyword.</div>`;
+  } else {
+    $("status").innerHTML = `<div class="status-empty">No listings yet.<br>Be the first farmer to list your products.</div>`;
+  }
+}
+
+let current;
+let currentPrice = { amount: null, unit: "" };
+
+function updateTotal() {
+  const qty = parseFloat($("qty").value);
+  if (currentPrice.amount !== null && Number.isFinite(qty) && qty > 0) {
+    const total = +(currentPrice.amount * qty).toFixed(2);
+    $("totalAmount").textContent = formatPeso(total);
+    $("totalNote").textContent = `${qty} × ${formatPeso(currentPrice.amount)} = ${formatPeso(total)} (0% Ani Market fee — excludes shipping fee, if any).`;
+  } else if (currentPrice.amount === null) {
+    $("totalAmount").textContent = "Confirm with farmer";
+    $("totalNote").textContent = "Unit price could not be read automatically. Ask the farmer to confirm the total.";
+  } else {
+    $("totalAmount").textContent = "₱0.00";
+    $("totalNote").textContent = "";
+  }
+}
+
+function toggleShipOther() {
+  const isOther = $("ship").value === "Other";
+  $("shipOtherBox").hidden = !isOther;
+  $("shipOther").required = isOther;
+  if (!isOther) $("shipOther").value = "";
+}
+
+function togglePaymentInfo() {
+  const method = $("payMethod").value;
+  const show = method === "gcash" || method === "paypal";
+  $("payInfoBox").hidden = !show;
+  $("payInstructions").textContent = show ? PAYMENT_DETAILS[method] : "";
+  if (!show) $("payRef").value = "";
+}
+
+function openOrder(item) {
+  current = item;
+  currentPrice = parsePrice(item.price);
+  $("orderForm").reset();
+  $("qty").value = "1";
+  $("unit").value = currentPrice.unit || "kilo";
+  $("buyer").value = profile.name || "";
+  $("buyerPhone").value = profile.phone || "";
+  $("dest").value = [profile.address, profile.mark].filter(Boolean).join(", ");
+  toggleShipOther();
+  togglePaymentInfo();
+  $("orderSaveNote").textContent = "";
+  $("orderForm").hidden = false;
+  $("ready").hidden = true;
+  $("oTitle").textContent = "Order " + item.product;
+  $("oPrice").textContent = item.price ? "Price: " + item.price : "";
+  updateTotal();
+  $("order").showModal();
+}
+
+function sendLinks() {
+  const text = encodeURIComponent($("msg").value);
+  const n = current.phone.replace(/[^0-9+]/g, "");
+  const links = [link("Send by text", "sms:" + n + "?&body=" + text)];
+  if (current.email) {
+    links.push(link("Send by email",
+      "mailto:" + encodeURIComponent(current.email).replace("%40", "@") +
+      "?subject=" + encodeURIComponent("Order: " + current.product) +
+      "&body=" + text
+    ));
+  }
+  const copy = el("button", "Copy message");
+  copy.onclick = () => navigator.clipboard.writeText($("msg").value)
+    .then(() => { copy.textContent = "Copied ✓"; setTimeout(() => copy.textContent = "Copy message", 1500); })
+    .catch(() => $("msg").select());
+  const done = el("button", "Done");
+  done.onclick = () => $("order").close();
+  $("sendRow").replaceChildren(...links, copy, done);
+}
+
+$("qty").oninput = updateTotal;
+$("ship").onchange = () => {
+  $("dest").setCustomValidity("");
+  toggleShipOther();
+};
+$("payMethod").onchange = togglePaymentInfo;
+
+$("orderForm").onsubmit = async ev => {
+  ev.preventDefault();
+  const how = $("ship").value;
+  const courierOther = how === "Other" ? $("shipOther").value.trim() : "";
+  const pickup = how === "I will pick them up";
+  const dest = $("dest").value.trim();
+
+  $("dest").setCustomValidity(!pickup && !dest ? "Please add your delivery address." : "");
+  if (!$("dest").reportValidity()) return;
+
+  if (how === "Other" && !courierOther) {
+    $("shipOther").setCustomValidity("Please specify your preferred courier.");
+    $("shipOther").reportValidity();
+    return;
+  }
+  $("shipOther").setCustomValidity("");
+
+  const qty = parseFloat($("qty").value);
+  const unit = $("unit").value.trim();
+  const totalCost = currentPrice.amount !== null && Number.isFinite(qty) && qty > 0
+    ? +(currentPrice.amount * qty).toFixed(2)
+    : 0;
+  const courierLabel = how === "Other" ? courierOther : how;
+
+  const payMethod = $("payMethod").value;
+  const payRef = $("payRef").value.trim();
+  const payLabel = payMethod === "gcash" ? "GCash" : payMethod === "paypal" ? "PayPal" : "Cash / Direct";
+
+  const totalLine = currentPrice.amount !== null && Number.isFinite(qty) && qty > 0
+    ? "Estimated total: " + formatPeso(totalCost) + (pickup ? "" : " (+ shipping fee if any)")
+    : "Total amount: Please confirm the final total";
+
+  $("msg").value = [
+    "Hello " + current.farmer + ",",
+    "",
+    "I saw your " + current.product + " on Ani Market.",
+    "Quantity: " + qty + " " + unit,
+    totalLine,
+    pickup
+      ? "I will pick them up. When and where can I get them?"
+      : "Can you ship it by " + courierLabel + "? Please reply YES or NO with the final price and shipping fee.",
+    pickup ? "" : "Deliver to: " + dest,
+    !pickup && profile.map ? "Map: " + profile.map : "",
+    "Payment: " + payLabel + (payRef ? " (Ref: " + payRef + ")" : ""),
+    "",
+    "From: " + $("buyer").value.trim() + " · " + $("buyerPhone").value.trim()
+  ].filter(Boolean).join("\n");
+
+  $("orderForm").hidden = true;
+  $("ready").hidden = false;
+  sendLinks();
+
+  // Save order record to Cloudflare D1 (requires active buyer registration)
+  try {
+    const res = await fetch(ORDERS_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        buyer_name: $("buyer").value.trim(),
+        phone: $("buyerPhone").value.trim(),
+        address: pickup ? "Self pick-up" : dest,
+        landmark: profile.mark || "",
+        product: current.product,
+        quantity: qty,
+        unit_price: currentPrice.amount ?? 0,
+        total_cost: totalCost,
+        courier_type: how,
+        courier_other: courierOther,
+        payment_method: payMethod,
+        payment_ref: payRef
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      $("orderSaveNote").textContent = "Order draft saved. Send the message above to confirm with the farmer.";
+    } else {
+      $("orderSaveNote").textContent = data.error || "Order was not saved. Complete the ₱1,000 buyer registration above.";
+    }
+  } catch (e) {
+    $("orderSaveNote").textContent = "Could not save order draft to server; you can still copy or send the message.";
+  }
+};
+
+$("msg").oninput = sendLinks;
+$("dest").oninput = () => $("dest").setCustomValidity("");
+$("shipOther").oninput = () => $("shipOther").setCustomValidity("");
+$("close").onclick = () => $("order").close();
+
+let profile = {};
+try { profile = JSON.parse(localStorage.getItem("ani-buyer")) || {}; } catch (e) {}
+const ME = { name: "meName", phone: "mePhone", address: "meAddress", mark: "meMark" };
+
+function showProfile() {
+  for (const [k, id] of Object.entries(ME)) $(id).value = profile[k] || "";
+  $("gpsText").textContent = profile.map ? "Map location added ✅" : "";
+}
+function keep(message) {
+  try { localStorage.setItem("ani-buyer", JSON.stringify(profile)); }
+  catch (e) { message = "Kept until you close this page."; }
+  $("meStatus").textContent = message;
+}
+function readProfile() {
+  for (const [k, id] of Object.entries(ME)) profile[k] = $(id).value.trim();
+}
+
+$("meForm").onsubmit = ev => {
+  ev.preventDefault();
+  readProfile();
+  keep("Saved. Your details will be pre-filled on future orders.");
+};
+$("forget").onclick = () => {
+  profile = {};
+  try { localStorage.removeItem("ani-buyer"); } catch (e) {}
+  showProfile();
+  $("meStatus").textContent = "Cleared.";
+};
+$("gps").onclick = () => {
+  $("gpsText").textContent = "Finding your location…";
+  const failed = () => $("gpsText").textContent = "Could not get location. Type a landmark instead.";
+  if (!navigator.geolocation) return failed();
+  navigator.geolocation.getCurrentPosition(pos => {
+    readProfile();
+    profile.map = "https://maps.google.com/?q=" + pos.coords.latitude.toFixed(5) + "," + pos.coords.longitude.toFixed(5);
+    $("gpsText").textContent = "Map location added ✅";
+    keep("Use this only while you are at the delivery address.");
+  }, failed, { enableHighAccuracy: true, timeout: 15000 });
+};
+showProfile();
+
+async function load() {
+  try {
+    const r = await fetch(API);
+    if (!r.ok) throw new Error(r.status);
+    items = await r.json();
+    fill($("pick"), "All products", [...new Set(items.map(i => i.product).filter(p => !KNOWN.includes(p)))].sort());
+    render();
+  } catch (e) {
+    $("status").innerHTML = `<div class="status-empty">Could not load listings.<br>Check your connection and reload the page.</div>`;
+  }
+}
+
+async function submitMemberRegistration(payload, buttonId, statusId, formId, successMessage) {
+  const out = $(statusId);
+  $(buttonId).disabled = true;
+  out.textContent = "Submitting registration…";
+  try {
+    const r = await fetch(MEMBERS_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Could not submit registration.");
+    $(formId).reset();
+    out.textContent = successMessage;
+  } catch (e) {
+    out.textContent = e.message || "Error submitting registration. Try again.";
+  }
+  $(buttonId).disabled = false;
+}
+
+$("buyerRegForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  submitMemberRegistration(
+    {
+      role: "buyer",
+      full_name: $("bRegName").value.trim(),
+      phone: $("bRegPhone").value.trim(),
+      address: $("bRegAddress").value.trim(),
+      payment_method: $("bRegMethod").value,
+      payment_ref: $("bRegRef").value.trim()
+    },
+    "bRegSend",
+    "bRegStatus",
+    "buyerRegForm",
+    "Buyer registration received! Once your ₱1,000 payment is verified, you can place orders."
+  );
+});
+
+$("regForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  submitMemberRegistration(
+    {
+      role: "farmer",
+      full_name: $("regName").value.trim(),
+      phone: $("regPhone").value.trim(),
+      address: $("regAddress").value.trim(),
+      payment_method: $("regMethod").value,
+      payment_ref: $("regRef").value.trim()
+    },
+    "regSend",
+    "regStatus",
+    "regForm",
+    "Farmer registration received! Once your ₱1,000 payment is verified, you can list unlimited products."
+  );
+});
+
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const out = $("formStatus");
+  const body = { consent: $("consent").checked, website: $("website").value };
+  body.product = ($("choice").value === "other" ? $("product").value.trim() : $("choice").value) || null;
+  for (const k of ["price", "quantity", "farmer", "address", "phone", "email", "details"]) {
+    body[k] = $(k).value.trim() || null;
+  }
+  if (body.product === null) { out.textContent = "Please type the product name."; return; }
+
+  const short = [
+    ["price", 1, "Price"],
+    ["quantity", 1, "Available quantity"],
+    ["farmer", 2, "Name"],
+    ["address", 5, "Address"],
+    ["phone", 7, "Phone number"]
+  ].find(([k, n]) => (body[k] || "").length < n);
+
+  if (short) {
+    out.textContent = short[2] + " is too short (at least " + short[1] + (short[1] === 1 ? " character)." : " characters).");
+    return;
+  }
+
+  $("send").disabled = true;
+  out.textContent = "Sending…";
+  try {
+    const r = await fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.error || "Not sent. Check your entries and connection, then try again.");
+    }
+    $("form").reset();
+    other();
+    out.textContent = "Thank you! Your listing will appear after review.";
+  } catch (e) {
+    out.textContent = e.message || "Not sent. Check your entries and connection, then try again.";
+  }
+  $("send").disabled = false;
+});
+
+function tab(sell) {
+  $("sell").hidden = !sell;
+  $("find").hidden = sell;
+  $("tabSell").setAttribute("aria-pressed", sell);
+  $("tabSell").setAttribute("aria-selected", sell);
+  $("tabFind").setAttribute("aria-pressed", !sell);
+  $("tabFind").setAttribute("aria-selected", !sell);
+}
+$("tabFind").onclick = () => tab(false);
+$("tabSell").onclick = () => tab(true);
+$("search").oninput = render;
+$("pick").onchange = render;
+
+function other() {
+  const on = $("choice").value === "other";
+  $("otherBox").hidden = !on;
+  $("product").required = on;
+}
+
+fill($("pick"), "All products", []);
+fill($("choice"), "Choose a product", []);
+$("choice").append(new Option("Other (type it)", "other"));
+$("choice").onchange = other;
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+load();
+</script>
+</body>
+</html>
