@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api/admin
+Sitemap: https://agricultural-app.pansensoyglenn150.workers.dev/sitemap.xml
