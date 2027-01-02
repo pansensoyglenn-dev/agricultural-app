@@ -66,6 +66,15 @@ const ALLOWED_COURIERS = new Set([
 
 const ALLOWED_PAYMENTS = new Set(["cod", "gcash", "paypal"]);
 
+// 0975..., +63 975... and spaced or dashed numbers are the same phone.
+function normalizePhone(value) {
+  const digits = String(value ?? "").replace(/[^0-9]/g, "");
+  return /^639\d{9}$/.test(digits) ? "0" + digits.slice(2) : digits;
+}
+
+const PHONE_SQL =
+  "replace(replace(replace(replace(replace(phone,' ',''),'-',''),'(',''),')',''),'+63','0')";
+
 function clean(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
 
@@ -136,8 +145,8 @@ async function requireActiveMember(env, phone, role) {
   }
 
   const member = await env.DB.prepare(
-    "SELECT id, role, status FROM members WHERE phone = ?"
-  ).bind(normalized).first();
+    `SELECT id, role, status FROM members WHERE ${PHONE_SQL} = ?`
+  ).bind(normalizePhone(normalized)).first();
 
   if (!member) {
     return {
@@ -241,6 +250,19 @@ async function handleOrders(request, env) {
     return json({ error: "Please complete all required order fields." }, 400);
   }
 
+  if (
+    buyerName.length > 80 ||
+    phone.length > 20 ||
+    address.length > 160 ||
+    product.length > 80 ||
+    (landmark?.length ?? 0) > 160 ||
+    (courierOther?.length ?? 0) > 80 ||
+    quantity > 1e5 ||
+    totalCost > 1e8
+  ) {
+    return json({ error: "One of your entries is too long or too large." }, 400);
+  }
+
   if (courierType === "Other" && !courierOther) {
     return json({ error: "Please specify your preferred courier." }, 400);
   }
@@ -303,8 +325,20 @@ async function handleMembers(request, env) {
   }
 
   const existing = await env.DB.prepare(
-    "SELECT status, role FROM members WHERE phone = ?"
-  ).bind(phone).first();
+    `SELECT status, role FROM members WHERE ${PHONE_SQL} = ?`
+  ).bind(normalizePhone(phone)).first();
+
+  if (!existing) {
+    const pending = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM members WHERE status = 'pending'"
+    ).first();
+    if ((pending?.n ?? 0) >= 200) {
+      return json(
+        { error: "Too many registrations waiting for review. Try again later." },
+        429
+      );
+    }
+  }
 
   if (existing) {
     return json(
