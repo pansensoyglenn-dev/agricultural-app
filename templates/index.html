@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ani Market — Buy direct from local farmers</title>
 <meta name="description" content="Ani Market connects consumers directly with local farmers. Fresh produce, fair prices, no middlemen.">
+<link rel="canonical" href="https://agricultural-app.pansensoyglenn150.workers.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ani Market">
+<meta property="og:url" content="https://agricultural-app.pansensoyglenn150.workers.dev/">
+<meta property="og:title" content="Ani Market — Buy direct from local farmers">
+<meta property="og:description" content="Buy direct from local farmers in the Philippines. Fresh produce, fair prices, no middlemen.">
+<meta property="og:image" content="https://agricultural-app.pansensoyglenn150.workers.dev/share-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_PH">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ani Market — Buy direct from local farmers">
+<meta name="twitter:description" content="Buy direct from local farmers in the Philippines. Fresh produce, fair prices, no middlemen.">
+<meta name="twitter:image" content="https://agricultural-app.pansensoyglenn150.workers.dev/share-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Ani Market","url":"https://agricultural-app.pansensoyglenn150.workers.dev/","description":"Buy direct from local farmers in the Philippines. Fresh produce, fair prices, no middlemen."}</script>
 <meta name="theme-color" content="#1a4d2e">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -338,6 +353,7 @@
   <div class="header-inner">
     <h1>🌾 Ani Market</h1>
     <p>Consumers buy direct from local farmers · Fair prices · No middlemen</p>
+    <button type="button" id="shareTop" style="margin-top:.75rem">📣 Share Ani Market</button>
   </div>
 </header>
 
@@ -396,6 +412,17 @@
 
     <p id="status" role="status">Loading listings…</p>
     <div id="list"></div>
+
+    <div class="how" style="text-align:center">
+      <h3>📣 Share Ani Market</h3>
+      <div class="actions" style="justify-content:center;margin-top:0">
+        <button class="primary" type="button" id="shareApp">Share app</button>
+        <a class="btn" id="shareFb" target="_blank" rel="noopener">Facebook</a>
+        <a class="btn" id="shareX" target="_blank" rel="noopener">X (Twitter)</a>
+        <button type="button" id="copyLink">Copy link</button>
+      </div>
+      <p style="font-size:.85rem;color:var(--muted);margin-top:.6rem">For Instagram, TikTok or YouTube, copy the link and put it in your bio or description.</p>
+    </div>
 
     <div class="how">
       <h3>How Ani Market works</h3>
@@ -651,7 +678,7 @@ function age(created) {
 async function share(item, button) {
   const text = [item.product, item.price, item.quantity, item.farmer, item.address, item.phone]
     .filter(Boolean).join(" · ");
-  const url = location.origin + "/";
+  const url = location.origin + "/?item=" + encodeURIComponent(item.id);
   try {
     if (navigator.share) return await navigator.share({ title: "Ani Market", text, url });
     await navigator.clipboard.writeText(text + " " + url);
@@ -669,6 +696,7 @@ function render() {
 
   $("list").replaceChildren(...shown.map(i => {
     const card = el("article");
+    card.id = "item-" + i.id;
     card.append(el("h2", i.product));
     if (i.price) card.append(el("p", i.price, "price"));
     const meta = el("div", "", "meta");
@@ -927,6 +955,12 @@ showProfile();
 function showListings() {
   fill($("pick"), "All products", [...new Set(items.map(i => i.product).filter(p => !KNOWN.includes(p)))].sort());
   render();
+  const wanted = new URLSearchParams(location.search).get("item");
+  const card = wanted && $("item-" + wanted);
+  if (card) {
+    card.style.outline = "3px solid var(--green-600)";
+    card.scrollIntoView({ block: "center" });
+  }
 }
 
 async function load() {
@@ -1065,6 +1099,22 @@ function tab(sell) {
 $("tabFind").onclick = () => tab(false);
 $("tabSell").onclick = () => tab(true);
 $("search").oninput = render;
+
+const SITE = location.origin + "/";
+$("shareFb").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(SITE);
+$("shareX").href = "https://twitter.com/intent/tweet?url=" + encodeURIComponent(SITE) +
+  "&text=" + encodeURIComponent("Buy direct from local farmers on Ani Market");
+async function copySite(button) {
+  try { await navigator.clipboard.writeText(SITE); button.textContent = "Copied ✓"; }
+  catch (e) { prompt("Copy this link:", SITE); }
+}
+$("copyLink").onclick = () => copySite($("copyLink"));
+$("shareApp").onclick = () => navigator.share
+  ? navigator.share({ title: "Ani Market", text: "Buy direct from local farmers", url: SITE }).catch(() => {})
+  : copySite($("shareApp"));
+$("shareTop").onclick = () => navigator.share
+  ? navigator.share({ title: "Ani Market", text: "Buy direct from local farmers", url: SITE }).catch(() => {})
+  : copySite($("shareTop"));
 $("pick").onchange = render;
 
 function other() {
