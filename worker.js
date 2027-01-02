@@ -253,7 +253,7 @@ async function handleOrders(request, env) {
   if (
     buyerName.length > 80 ||
     phone.length > 20 ||
-    address.length > 160 ||
+    address.length > 300 ||
     product.length > 80 ||
     (landmark?.length ?? 0) > 160 ||
     (courierOther?.length ?? 0) > 80 ||
@@ -481,6 +481,12 @@ export default {
       }
       if (pathname.startsWith("/api/")) {
         return json({ error: "Not found" }, 404);
+      }
+      // Google Search Console ownership file
+      if (pathname === "/google0cf0da0571a5948b.html") {
+        return new Response("google-site-verification: google0cf0da0571a5948b.html", {
+          headers: { "Content-Type": "text/html; charset=utf-8" }
+        });
       }
       return await env.ASSETS.fetch(request);
     } catch (err) {
