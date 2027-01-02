@@ -38,9 +38,6 @@
     background: linear-gradient(145deg, var(--green-800), var(--green-900));
     color: #fff;
     padding: 1.25rem 1.25rem 1.5rem;
-    position: sticky;
-    top: 0;
-    z-index: 50;
     box-shadow: 0 2px 16px rgba(0,0,0,.15);
   }
   .header-inner { max-width: 720px; margin: 0 auto; }
@@ -535,7 +532,7 @@
       <input id="buyerPhone" type="tel" required maxlength="20">
 
       <label for="dest">Delivery address (not needed for pickup)</label>
-      <input id="dest" maxlength="160" placeholder="Full delivery address">
+      <input id="dest" maxlength="300" placeholder="Full delivery address">
 
       <label for="payMethod">Payment method *</label>
       <select id="payMethod" required>
@@ -547,7 +544,7 @@
       <div id="payInfoBox" class="pay-info-box" hidden>
         <p id="payInstructions"></p>
         <label for="payRef">Reference / Transaction No. (optional now)</label>
-        <input id="payRef" maxlength="80" placeholder="Enter GCash or PayPal reference number">
+        <input id="payRef" maxlength="80" placeholder="Add it after you have paid the farmer">
       </div>
 
       <div class="actions" style="margin-top:1.25rem">
@@ -581,8 +578,8 @@ const MEMBERS_API = "/api/members";
 let items = [];
 
 const PAYMENT_DETAILS = {
-  gcash: "Send via GCash to: 09757841228 (Glenn Pansensoy) — confirm final total with the farmer first.",
-  paypal: "Send via PayPal: https://paypal.me/GlennPansensoy (or pansensoyglenn150@gmail.com) — confirm final total with the farmer first."
+  gcash: "Ask the farmer for their GCash number. Pay only after the farmer confirms your order.",
+  paypal: "Ask the farmer for their PayPal details. Pay only after the farmer confirms your order."
 };
 
 const PRODUCTS = {
@@ -601,7 +598,7 @@ const KNOWN = Object.values(PRODUCTS).flat();
 function parsePrice(text) {
   if (!text) return { amount: null, unit: "" };
   const cleaned = String(text).replace(/,/g, "");
-  const match = cleaned.match(/(\d+(?:\.\d+)?)/);
+  const match = cleaned.match(/(?:₱|\bphp|\bp)\s*(\d+(?:\.\d+)?)/i) || cleaned.match(/(\d+(?:\.\d+)?)/);
   const amount = match ? parseFloat(match[1]) : null;
   let unit = "";
   const unitMatch = cleaned.match(/(?:per|\/)\s*([a-zA-Z]+)/i);
@@ -643,6 +640,25 @@ function link(label, href) {
   return a;
 }
 
+function age(created) {
+  const t = Date.parse(String(created || "").replace(" ", "T") + "Z");
+  if (!Number.isFinite(t)) return "";
+  const days = Math.floor((Date.now() - t) / 86400000);
+  if (days < 1) return "Listed today";
+  return "Listed " + days + (days === 1 ? " day ago" : " days ago");
+}
+
+async function share(item, button) {
+  const text = [item.product, item.price, item.quantity, item.farmer, item.address, item.phone]
+    .filter(Boolean).join(" · ");
+  const url = location.origin + "/";
+  try {
+    if (navigator.share) return await navigator.share({ title: "Ani Market", text, url });
+    await navigator.clipboard.writeText(text + " " + url);
+    button.textContent = "Copied ✓";
+  } catch (e) {}
+}
+
 function render() {
   const q = $("search").value.trim().toLowerCase();
   const pick = $("pick").value;
@@ -661,6 +677,8 @@ function render() {
     card.append(meta);
     card.append(el("p", "📍 " + i.address));
     if (i.details) card.append(el("p", i.details));
+    const listed = age(i.created_at);
+    if (listed) card.append(el("p", "🕒 " + listed));
 
     const row = el("div", "", "actions");
     const buy = el("button", "Order", "primary");
@@ -675,6 +693,9 @@ function render() {
     if (i.email) {
       row.append(link("Email", "mailto:" + encodeURIComponent(i.email).replace("%40", "@")));
     }
+    const send = el("button", "Share");
+    send.onclick = () => share(i, send);
+    row.append(send);
     card.append(row);
     return card;
   }));
@@ -697,6 +718,11 @@ function updateTotal() {
     const total = +(currentPrice.amount * qty).toFixed(2);
     $("totalAmount").textContent = formatPeso(total);
     $("totalNote").textContent = `${qty} × ${formatPeso(currentPrice.amount)} = ${formatPeso(total)} (0% Ani Market fee — excludes shipping fee, if any).`;
+    const unit = $("unit").value.trim().toLowerCase().replace(/s$/, "");
+    const priced = currentPrice.unit.replace(/s$/, "");
+    if (priced && unit && unit !== priced) {
+      $("totalNote").textContent = `The price is per ${currentPrice.unit}. Ask the farmer to confirm the total for your unit.`;
+    }
   } else if (currentPrice.amount === null) {
     $("totalAmount").textContent = "Confirm with farmer";
     $("totalNote").textContent = "Unit price could not be read automatically. Ask the farmer to confirm the total.";
@@ -762,6 +788,7 @@ function sendLinks() {
 }
 
 $("qty").oninput = updateTotal;
+$("unit").oninput = updateTotal;
 $("ship").onchange = () => {
   $("dest").setCustomValidity("");
   toggleShipOther();
@@ -828,7 +855,7 @@ $("orderForm").onsubmit = async ev => {
       body: JSON.stringify({
         buyer_name: $("buyer").value.trim(),
         phone: $("buyerPhone").value.trim(),
-        address: pickup ? "Self pick-up" : dest,
+        address: pickup ? "Self pick-up" : dest.slice(0, 300),
         landmark: profile.mark || "",
         product: current.product,
         quantity: qty,
@@ -897,15 +924,28 @@ $("gps").onclick = () => {
 };
 showProfile();
 
+function showListings() {
+  fill($("pick"), "All products", [...new Set(items.map(i => i.product).filter(p => !KNOWN.includes(p)))].sort());
+  render();
+}
+
 async function load() {
   try {
     const r = await fetch(API);
     if (!r.ok) throw new Error(r.status);
     items = await r.json();
-    fill($("pick"), "All products", [...new Set(items.map(i => i.product).filter(p => !KNOWN.includes(p)))].sort());
-    render();
+    try { localStorage.setItem("ani-listings", JSON.stringify(items)); } catch (e) {}
+    showListings();
   } catch (e) {
-    $("status").innerHTML = `<div class="status-empty">Could not load listings.<br>Check your connection and reload the page.</div>`;
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem("ani-listings")) || []; } catch (err) {}
+    if (saved.length) {
+      items = saved;
+      showListings();
+      $("status").textContent = "No connection. Showing saved listings, which may be out of date.";
+    } else {
+      $("status").innerHTML = `<div class="status-empty">Could not load listings.<br>Check your connection and reload the page.</div>`;
+    }
   }
 }
 
@@ -923,6 +963,15 @@ async function submitMemberRegistration(payload, buttonId, statusId, formId, suc
     if (!r.ok) throw new Error(data.error || "Could not submit registration.");
     $(formId).reset();
     out.textContent = successMessage;
+    if (payload.role === "buyer") {
+      Object.assign(profile, { name: payload.full_name, phone: payload.phone, address: payload.address });
+      showProfile();
+      keep("Filled in from your registration.");
+    } else {
+      $("farmer").value = payload.full_name;
+      $("phone").value = payload.phone;
+      $("address").value = payload.address;
+    }
   } catch (e) {
     out.textContent = e.message || "Error submitting registration. Try again.";
   }
